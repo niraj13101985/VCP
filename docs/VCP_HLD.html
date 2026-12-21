@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - High Level Design</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2933}
+header{background:#0033a0;color:#fff;padding:20px 32px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+nav{background:#fff;border-bottom:1px solid #d5dbe3;padding:8px 32px;position:sticky;top:0}nav a{margin-right:16px;color:#0033a0;text-decoration:none;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:24px 32px}
+section{background:#fff;border:1px solid #d5dbe3;border-radius:6px;padding:16px 24px;margin-bottom:20px}
+h2{color:#0033a0;border-bottom:2px solid #0033a0;padding-bottom:4px;margin-top:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #d5dbe3;padding:6px 10px;text-align:left;vertical-align:top}th{background:#e8eef9}
+pre{background:#1e2430;color:#e6edf3;padding:12px;border-radius:4px;overflow:auto;font-size:13px}
+</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a class="cur" href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> High Level Design</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<header><h1>VCP Supplier Collaboration - High Level Design</h1><p>System context, components, data, security, integration and deployment. See VCP_Full_Architecture.html for the diagram and VCP_LLD.html for detail.</p></header>
+<nav><a href="#ctx">Context</a><a href="#comp">Components</a><a href="#flows">Key flows</a><a href="#data">Data</a><a href="#sec">Security</a><a href="#rel">Reliability</a><a href="#ops">Operations</a><a href="#int">Integration</a><a href="#dep">Deployment</a><a href="#https">HTTPS</a><a href="#dec">Decisions</a></nav>
+<main>
+<section id="ctx"><h2>1. System context</h2>
+<p>The browser SPA talks only to the Spring Boot backend. The backend owns the database, authenticates to 3DX on behalf of the user, calls MBSE servers, exchanges files with suppliers over SFTP/MFTS, and receives generated files from NAF 3DX through a check-in API.</p>
+<table><tr><th>External system</th><th>Direction</th><th>Protocol</th></tr>
+<tr><td>3DPassport / 3DSpace (per environment, e.g. DEV001)</td><td>Backend to 3DX</td><td>HTTPS (CAS login, CSRF, REST)</td></tr>
+<tr><td>JBDTA services (boejbdtaservices)</td><td>Backend to 3DX</td><td>HTTPS GET and multipart POST</td></tr>
+<tr><td>NAF 3DX (SI_METI_4)</td><td>3DX to Backend</td><td>HTTP multipart, X-VCP-Checkin-Key</td></tr>
+<tr><td>MBSE / Cameo servers</td><td>Backend to MBSE</td><td>HTTPS, basic auth</td></tr>
+<tr><td>SFTP / MFTS</td><td>Both</td><td>SFTP (JSch)</td></tr>
+<tr><td>MS SQL Server jbdta_vcp</td><td>Backend to DB</td><td>JDBC</td></tr></table></section>
+
+<section id="comp"><h2>2. Components</h2><table>
+<tr><th>Component</th><th>Responsibility</th></tr>
+<tr><td>Vue 3 SPA (Vuetify)</td><td>Login, Programs page, dashboard, package dialogs, Generate page, exchange, supplier inbox, user groups, PLM Analytics, chat widget, admin views, CAD viewer, PDF export.</td></tr>
+<tr><td>Auth module</td><td>Register, login, JWT issue, session rows, rate limiting, JwtAuthFilter.</td></tr>
+<tr><td>Program module</td><td>Programs, members, program user groups, purge workflow, ProgramContext scoping.</td></tr>
+<tr><td>Package module</td><td>Package CRUD, numbering, linked environments, contents (with consuming application), state transitions, approvals, model manifest generation, check-in API.</td></tr>
+<tr><td>3DX module</td><td>ThreeDxService (on-demand auth), PlmSearchController, MbseSearchController.</td></tr>
+<tr><td>Group module</td><td>Per-program user groups with owner-only edit.</td></tr>
+<tr><td>Exchange / Supplier module</td><td>MFTS export and status, SDDP SFTP import.</td></tr>
+<tr><td>Live update module</td><td>ChangeEventService, interceptor, SSE stream, version endpoint.</td></tr>
+<tr><td>Analytics module</td><td>AnalyticsController / AnalyticsService: read-only, program-scoped figures from the local database (no 3DX calls).</td></tr>
+<tr><td>Chat module</td><td>ChatController / ChatService: in-memory presence per program, messages in ChatMessages, delivery signal over the SSE stream.</td></tr>
+<tr><td>Scheduler</td><td>SDDP inbound (every 60 s), MFTS email status (every 60 s), approval reminders (08:00, 12:00, 16:00, 20:00 and after start-up), program purge check (07:00 and after start-up). Each job can be switched off by a sysadmin (CronJobManager).</td></tr>
+<tr><td>Schema migrator</td><td>Adds newer tables and columns at start-up.</td></tr></table></section>
+
+<section id="flows"><h2>3. Key flows</h2>
+<h3>Login and program selection</h3>
+<pre>Browser -> POST /api/local-auth/login (user, password)
+Backend -> verify in MS SQL, create session row, return JWT
+Browser -> GET /programs/mine -> Programs page -> choose program
+Browser stores programId; every call sends Authorization + X-Program-Id</pre>
+<h3>Search 3DX content for a package</h3>
+<pre>Browser -> /plm/search (serverName, query)
+Backend -> 3DPassport TGT -> service ticket -> 3DSpace redirect -> CSRF token
+Backend -> resolve security context (pno/person) -> read-only call -> logout
+Backend -> response to Browser</pre>
+<h3>Generate 3DXML / STEP and check-in</h3>
+<pre>Browser -> GET /files/checkin-info/{packageId}  (vcpPackageId, vcpCheckinUrl, vcpCheckinKey)
+Browser -> POST /plm/jbdta-export (fields + vcp*)
+Backend -> fresh 3DX auth -> postRequestToExtract3DXMLStepXMLManifest -> logout
+NAF 3DX -> generates file -> POST /files/checkin/{packageId} with X-VCP-Checkin-Key
+Backend -> store file in package, publish change event -> SSE -> UI updates</pre>
+<h3>Generate model manifest</h3>
+<pre>Browser -> PUT /packages/contents/{id}/consuming-app   (choose consuming application)
+Browser -> POST /packages/{id}/generate-manifest       (refused in the browser without a consuming application)
+Backend -> build manifest XML for the model type from local data
+Backend -> store &lt;Type&gt;Manifest_&lt;part&gt;.xml (+ .html) -> PackageFiles, Packages.ModelManifestType, history</pre>
+<h3>PLM Analytics</h3>
+<pre>Browser -> GET /analytics/overview?days=90&amp;agingDays=14 (X-Program-Id)
+Backend -> analytics.view + program check -> read-only SQL per block -> one JSON payload
+Browser -> cards, charts, tables, CSV export</pre>
+<h3>Chat</h3>
+<pre>Browser -> POST /chat/heartbeat every 20 s -> contacts online in the program
+Browser -> POST /chat/messages -> INSERT ChatMessages -> SSE "chat" event to the recipient
+Recipient offline (90 s without heartbeat) -> 409</pre>
+<h3>Live update</h3>
+<pre>Write request succeeds -> ChangeEventInterceptor publishes topic for the program
+Browser holds SSE stream (ticket from /events/ticket); on event reloads the view
+If SSE drops, browser polls /events/version</pre></section>
+
+<section id="data"><h2>4. Data</h2>
+<p>One SQL Server database, jbdta_vcp, the tables are listed in the schema document. Main areas: users and roles, sessions, programs and program groups, packages and contents, linked PLM environments, user groups, exchange and supplier, history and settings. Details in jbdta_vcp_schema.html. Package files are stored on disk under the configured StorePath; the database stores metadata.</p></section>
+
+<section id="sec"><h2>5. Security: current design</h2><ul>
+<li>Local accounts in MS SQL. Passwords hashed with BCrypt (12 rounds). Account locks after 5 failed logins; reset by password reset.</li>
+<li>JWT bearer tokens (access 30 min, refresh 24 h) with server-side session rows that can be revoked and that expire. The browser keeps the token in localStorage.</li>
+<li>Program membership is checked on every scoped call; sysadmin is exempt.</li>
+<li>3DX access: fresh sign-in per call as the logged-in user, using the environment's service name and secret from <code>vcp.threedx.server-urls</code> and a batch service identifier from <code>vcp.threedx.batch-*</code>. The backend exposes only whitelisted read paths plus the export endpoint. Credential source and ownership are described in Path To Production PR-13.</li>
+<li>Check-in uses one shared key (property, environment variable, or generated into AppSettings). The check-in and SSE stream paths are public in the filter but guarded by the key or a one-time ticket.</li>
+<li>CORS limited to configured frontend origins. Auth endpoints (login, register, forgot-password, reset-password) are rate limited at 500 requests per minute per client.</li></ul>
+<h3>Known security gaps (to close before production)</h3>
+<table><tr><th>Gap</th><th>Effect</th><th>Required change</th></tr>
+<tr><td>JWT signing secret is a placeholder; 3DX secrets are in <code>application.properties</code></td><td>Sessions can be forged by anyone holding the file</td><td>Secret store or environment variables, rotation (PR-10)</td></tr>
+<tr><td>TLS uses a development certificate from a local CA (done for development: :5173, :3001 and the check-in callback are https)</td><td>Each client PC must trust the dev CA; not suitable for production</td><td>Company-issued certificate, keystore password from an environment variable or a TLS proxy (PR-11)</td></tr>
+<tr><td>Check-in key is returned to browsers by <code>checkin-info</code></td><td>Any user with <code>package.upload</code> learns a key that works for every package</td><td>Key per request or key held only by backend and NAF (PR-12)</td></tr>
+<tr><td>Open self-registration, no MFA, token in localStorage, high rate limit</td><td>Account abuse; token theft by script injection</td><td>OAuth2/OIDC + JWT with MFA at the provider (PR-01 to PR-05)</td></tr>
+<tr><td>Supplier and program routing not validated for imports</td><td>A package can be created in an unintended program</td><td>Allow-list of suppliers and programs (PR-23)</td></tr></table>
+<p>Production sign-in is planned as OAuth2/OIDC with JWT, pending identity provider details. The provider authenticates the user and the backend issues its own JWT and session row, so the existing filters and program checks stay unchanged.</p></section>
+
+<section id="data-prot"><h2>5a. Data protection (requirements not yet defined)</h2>
+<p>Packages can contain technical data that may be export-controlled. The following are missing and must be defined with compliance and security: ITAR/EAR handling rules, malware scanning of uploads and supplier files, retention and disposal periods, and an audit of who viewed or downloaded a package. See Path To Production PR-20 to PR-23.</p></section>
+
+<section id="rel"><h2>5b. Reliability: current behavior and gaps</h2><table>
+<tr><th>Area</th><th>Current behavior</th><th>Gap and change</th></tr>
+<tr><td>Export and re-export</td><td>SFTP job runs inside the user's HTTP request. If the job source file is missing, the backend simulates success.</td><td>Fail closed outside development; run in the background with status (PR-30, PR-32)</td></tr>
+<tr><td>Generate 3DXML / STEP</td><td>Request is posted to 3DX; the result is known only when NAF posts the file back.</td><td>Track request status, timeout and retry (PR-31)</td></tr>
+<tr><td>Re-export</td><td>Updates the single exchange record and resets the supplier flags.</td><td>Keep one record per transfer (PR-33)</td></tr>
+<tr><td>Cron jobs</td><td>Compile Java sources with javac and run them each cycle.</td><td>Precompiled, versioned code (PR-34)</td></tr>
+<tr><td>Scheduling</td><td>Every node would run every job.</td><td>Job lock before adding a second node (PR-41)</td></tr>
+<tr><td>Chat presence</td><td>Kept in memory on one backend instance.</td><td>Shared presence store before adding a second node (PR-41)</td></tr>
+<tr><td>Job health</td><td>Last run time is kept in memory and is empty after a restart.</td><td>Store job runs and results in the database (PR-40)</td></tr></table></section>
+
+<section id="ops"><h2>5c. Operations</h2><table>
+<tr><th>Topic</th><th>Today</th><th>Needed for production</th></tr>
+<tr><td>Logging</td><td>Log files on the host; per-run job logs</td><td>Central logging with retention (PR-40)</td></tr>
+<tr><td>Health and alerting</td><td>None</td><td>Health endpoint; alerts for job failure, SFTP failure, 3DX unreachable, error rate (PR-40)</td></tr>
+<tr><td>Deployment</td><td>Single node, HTTPS with a development certificate, no load balancer</td><td>Two or more nodes, load balancer, company certificate (PR-11, PR-41)</td></tr>
+<tr><td>Backup</td><td>Manual backup or script export</td><td>Scheduled backup, restore test, file store included (PR-42)</td></tr>
+<tr><td>Schema management</td><td>SQL script for the core tables plus start-up migration code</td><td>One versioned migration method (PR-43)</td></tr></table></section>
+
+<section id="int"><h2>6. Integration summary</h2><table>
+<tr><th>Endpoint group</th><th>Base path</th></tr>
+<tr><td>Auth</td><td>/api/local-auth/...</td></tr>
+<tr><td>3DX proxy</td><td>/api/local-auth/plm/search, /jbdta-get, /jbdta-export</td></tr>
+<tr><td>MBSE</td><td>/api/local-auth/plm/mbse-search</td></tr>
+<tr><td>Check-in</td><td>/api/local-auth/files/checkin/{packageIdOrName}, /files/checkin-info/{packageId}</td></tr>
+<tr><td>Programs</td><td>/programs/mine, /programs/{id}/members</td></tr>
+<tr><td>Live events</td><td>/events/ticket, /events/stream, /events/version</td></tr>
+<tr><td>Manifest</td><td>/packages/{id}/generate-manifest, /packages/contents/{id}/consuming-app</td></tr>
+<tr><td>Analytics</td><td>/analytics/overview</td></tr>
+<tr><td>Chat</td><td>/chat/heartbeat, /chat/messages, /chat/close, /chat/offline</td></tr></table></section>
+
+<section id="dep"><h2>7. Deployment</h2><ul>
+<li>Frontend: Vite dev server on port 5173 or static build behind a web server.</li>
+<li>Backend: Spring Boot on port 3001 (<code>gradlew.bat bootrun</code> or a jar).</li>
+<li>Database: run <code>db/export-schema.ps1</code> output (jbdta_vcp_schema.sql) on the new server, or restore a backup and copy StorePath.</li>
+<li>Edit application.properties: DB URL, CORS origins, SFTP and MFTS settings, secrets. The https URLs (<code>vcp.frontend-url</code>, <code>vcp.checkin.callback-base-url</code>, <code>vcp.internal-api-url</code>) and TLS settings are in <code>certs/ssl.properties</code> (section 7a).</li>
+<li>Register the first user, then promote to sysadmin in SQL.</li></ul></section>
+
+<section id="https"><h2>7a. HTTPS and access from other PCs</h2>
+<p>Development runs on HTTPS: the browser to Vite on <code>https://&lt;server&gt;:5173</code>, Vite's proxy to Spring Boot on <code>https://localhost:3001</code>, NAF to the check-in callback on <code>https://&lt;server&gt;:3001</code>. TLS 1.2 and 1.3 only. The certificate files live in <code>vcp-local-auth-backend/certs</code> (not committed; steps in <code>certs/README-HTTPS.txt</code>).</p>
+<table><tr><th>File</th><th>Purpose</th><th>Who uses it</th></tr>
+<tr><td><code>vcp-dev-ca.cer</code></td><td>Public certificate of the local VCP development CA</td><td>Installed on every client PC and on the NAF server</td></tr>
+<tr><td><code>vcp-dev.p12</code></td><td>Server key and certificate signed by the CA, for localhost, 127.0.0.1, 10.37.9.26, 10.37.27.88</td><td>Spring Boot and Vite</td></tr>
+<tr><td><code>vcp-dev-trust.p12</code></td><td>Truststore with the CA certificate</td><td>Cron child programs (SDDP import, MFTS email) calling the backend</td></tr>
+<tr><td><code>ssl.properties</code></td><td>Turns HTTPS on; keystore passwords; https URLs (frontend, callback, internal API)</td><td>Spring Boot (through <code>spring.config.import</code>) and <code>vite.config.js</code></td></tr>
+<tr><td><code>make-dev-cert.ps1</code></td><td>Re-creates the certificate files for a new address</td><td>Server administrator</td></tr>
+<tr><td><code>open-firewall.cmd</code></td><td>Opens inbound TCP 5173 and 3001 on the Domain and Private profiles</td><td>Server administrator, once</td></tr></table>
+
+<h3>Server PC (once)</h3><ol>
+<li>Run <code>certs\open-firewall.cmd</code> as administrator. Without this, other PCs cannot connect; no inbound rule for 5173 or 3001 exists today.</li>
+<li>If the server address is not in the certificate list above, run <code>make-dev-cert.ps1 -Hosts "localhost,127.0.0.1,&lt;address&gt;"</code> and add <code>https://&lt;address&gt;:5173</code> to <code>vcp.cors.allowed-origins</code>.</li>
+<li>Start the backend (<code>gradlew.bat bootRun</code>) and Vite (<code>npm run dev</code>). Both switch to HTTPS while <code>ssl.properties</code> exists.</li></ol>
+
+<h3>Each client PC (once)</h3><ol>
+<li>Copy <code>vcp-dev-ca.cer</code> to the PC. Double-click, Install Certificate, Current User, Trusted Root Certification Authorities. Restart the browser. This covers Edge and Chrome.</li>
+<li>Firefox: Settings, Privacy &amp; Security, View Certificates, Authorities, Import <code>vcp-dev-ca.cer</code>, tick "Trust this CA to identify websites". Or set <code>security.enterprise_roots.enabled = true</code> in <code>about:config</code> to use the Windows store.</li>
+<li>Open <code>https://10.37.9.26:5173</code>. Use an address that is in the certificate; a different name or address shows a certificate warning.</li></ol>
+
+<h3>Limits</h3><ul>
+<li>The development CA is trusted only where it is installed. On managed PCs, installing a root certificate may need IT approval.</li>
+<li>The NAF server must also trust <code>vcp-dev-ca.cer</code>, or check-in uploads to the https callback fail.</li>
+<li>If the server PC gets a new address, re-issue the certificate and update the URLs in <code>ssl.properties</code>.</li>
+<li>Production: use a company-issued certificate and pass its password as an environment variable, or put a TLS proxy in front (<code>server.forward-headers-strategy=framework</code> is already set). Remove the development CA from clients afterwards.</li>
+<li>Back to HTTP: rename <code>ssl.properties</code> and restart both servers.</li></ul></section>
+
+<section id="dec"><h2>8. Design decisions</h2><table>
+<tr><th>Decision</th><th>Reason</th></tr>
+<tr><td>Local login only; 3DX auth per call</td><td>No stored 3DX passwords; each action runs with the user's own 3DX rights.</td></tr>
+<tr><td>Program as the data boundary (X-Program-Id)</td><td>Isolates programs and keeps group membership meaningful.</td></tr>
+<tr><td>SSE with polling fallback</td><td>Near real-time updates without a heavier WebSocket stack.</td></tr>
+<tr><td>Shared check-in key</td><td>NAF 3DX cannot hold a user JWT; a key is the simplest secured callback.</td></tr>
+<tr><td>Schema script plus migrator</td><td>Script creates the core; migrator keeps later changes safe on restart.</td></tr></table></section>
+</main><!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>
+

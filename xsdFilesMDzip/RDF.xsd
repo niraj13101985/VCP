@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--XML schema representing RDF elements and attributes used in prostep ivip Digital Data Package schemas.-->
+<!--This schema exists because W3C does not provide an XML schema for RDF-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://www.w3.org/1999/02/22-rdf-syntax-ns#" targetNamespace="http://www.w3.org/1999/02/22-rdf-syntax-ns#" elementFormDefault="qualified" attributeFormDefault="qualified">
+	<xs:attribute name="resource" type="xs:anyURI"/>
+</xs:schema>

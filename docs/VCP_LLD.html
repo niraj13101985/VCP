@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - Low Level Design</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2933}
+header{background:#0033a0;color:#fff;padding:20px 32px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+nav{background:#fff;border-bottom:1px solid #d5dbe3;padding:8px 32px;position:sticky;top:0}nav a{margin-right:16px;color:#0033a0;text-decoration:none;font-size:14px}
+main{max-width:1150px;margin:0 auto;padding:24px 32px}
+section{background:#fff;border:1px solid #d5dbe3;border-radius:6px;padding:16px 24px;margin-bottom:20px}
+h2{color:#0033a0;border-bottom:2px solid #0033a0;padding-bottom:4px;margin-top:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-bottom:10px}th,td{border:1px solid #d5dbe3;padding:5px 9px;text-align:left;vertical-align:top}th{background:#e8eef9}
+code{background:#eef1f6;padding:1px 4px;border-radius:3px}
+pre{background:#1e2430;color:#e6edf3;padding:12px;border-radius:4px;overflow:auto;font-size:13px}
+</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a class="cur" href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> Low Level Design</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<header><h1>VCP Supplier Collaboration - Low Level Design</h1><p>Backend packages, REST endpoints, security filters, 3DX call sequence, frontend structure, configuration and jobs.</p></header>
+<nav><a href="#be">Backend</a><a href="#api">REST API</a><a href="#sec">Security</a><a href="#3dx">3DX call</a><a href="#chk">Check-in</a><a href="#sse">Live updates</a><a href="#fe">Frontend</a><a href="#cfg">Config</a><a href="#jobs">Jobs</a><a href="#err">Errors</a><a href="#gaps">Known gaps</a></nav>
+<main>
+<section id="be"><h2>1. Backend modules (Spring Boot 3.2, vcp-local-auth-backend)</h2><table>
+<tr><th>Package / class</th><th>Role</th></tr>
+<tr><td><code>security.JwtAuthFilter</code></td><td>Validates the JWT, loads the session row (IsRevoked, ExpiresAt), sets the user. Public paths: login, register, <code>/files/checkin/**</code>, <code>/events/stream</code>.</td></tr>
+<tr><td><code>security.RateLimitConfig</code></td><td>Per-client limit on auth endpoints. <code>vcp.rate-limit.auth.requests-per-minute</code>, <code>trust-forwarded-for</code>.</td></tr>
+<tr><td><code>program.ProgramController</code></td><td>Programs, members, purge requests, history.</td></tr>
+<tr><td><code>program.ProgramGroupService</code></td><td>Creates "&lt;Name&gt;-User-Group", adds and removes members.</td></tr>
+<tr><td><code>program.ProgramPurgeService</code></td><td>Flags programs after 180 days; approve, reject, extend, execute purge.</td></tr>
+<tr><td><code>program.ProgramContext</code></td><td><code>requireActive(programId, user)</code>: program Active and user is a member (sysadmin exempt).</td></tr>
+<tr><td><code>packages.PackageService</code></td><td>CRUD, numbering, linked environments, contents, state transitions, <code>requireActiveEnvironments</code>.</td></tr>
+<tr><td><code>packages.PackageCheckinController</code></td><td>NAF check-in and check-in info.</td></tr>
+<tr><td><code>packages.CheckinKeyProvider</code></td><td>Key from property/env, else generated once into <code>AppSettings</code> (<code>checkin.api-key</code>).</td></tr>
+<tr><td><code>threedx.ThreeDxService</code></td><td><code>getHttpAuthForServer</code>: HTTP-only batch auth, security context from <code>pno/person</code>, logout.</td></tr>
+<tr><td><code>threedx.PlmSearchController</code></td><td>3DX proxy: search, jbdta-get, jbdta-export.</td></tr>
+<tr><td><code>threedx.MbseSearchController</code></td><td>MBSE basic-auth search using PLMEnvironments credentials.</td></tr>
+<tr><td><code>plm.PLMEnvironmentController</code></td><td>Environment admin and seeding.</td></tr>
+<tr><td><code>groups.GroupService / GroupController</code></td><td>Per-program groups; <code>requireGroup(groupId, programId, user, requireOwner)</code>: 404 other program, 403 not owner.</td></tr>
+<tr><td><code>SupplierService / ExchangeService</code></td><td>SDDP inbox, MFTS export and status.</td></tr>
+<tr><td><code>events.*</code></td><td>ChangeEventService, ChangeEventController, ChangeEventInterceptor.</td></tr>
+<tr><td><code>analytics.AnalyticsController / AnalyticsService</code></td><td><code>overview(programId, days, agingDays)</code>: summary, cycle time (LEAD over workflow entries), throughput per month, aging, approver turnaround, supplier review time, cron health. Each block is wrapped so one failure returns null for that block only.</td></tr>
+<tr><td><code>chat.ChatController / ChatService</code></td><td>Presence map per program (online 90 s after heartbeat), contacts with unread counts, messages, close notice, offline on logout.</td></tr>
+<tr><td><code>packages.PackageService.generateManifest</code></td><td>Builds <code>mpParamMAP</code> from local data, XML per model type (<code>buildCADManifestXml</code> and the Architecture / Requirement / Behavioral builders), stores XML and HTML, inserts <code>PackageFiles</code>, updates <code>ModelManifestType</code>. A 3DX matrix <code>Context</code> is requested through <code>ThreeDxService</code> but is optional; it needs the native <code>eMatrix.jni</code> library, which exists only on the 3DSpace Linux host.</td></tr>
+<tr><td><code>security.PermissionSeeder</code></td><td>At start-up inserts missing permission keys and merges missing default roles into existing rows (does not remove roles an admin added).</td></tr>
+<tr><td><code>cron.SddpInboundCronJob</code> and others</td><td>Scheduled SFTP import and housekeeping.</td></tr>
+<tr><td><code>SchemaMigrator</code></td><td>Adds newer tables/columns at start-up; does not create the database or core tables.</td></tr>
+</table></section>
+
+<section id="api"><h2>2. REST API (base <code>/api/local-auth</code>, bearer JWT and <code>X-Program-Id</code> unless noted)</h2><table>
+<tr><th>Method</th><th>Path</th><th>Purpose</th><th>Notes</th></tr>
+<tr><td>POST</td><td>/register, /login, /logout</td><td>Account and session</td><td>Public (login/register); rate limited</td></tr>
+<tr><td>GET</td><td>/programs/mine</td><td>Programs the user can open, with counts, group name, member count</td><td>Sysadmin sees all Active</td></tr>
+<tr><td>GET / POST / DELETE</td><td>/programs/{id}/members</td><td>View / add / remove members</td><td>Changes sysadmin only</td></tr>
+<tr><td>GET / POST</td><td>/packages, /packages/{id}</td><td>List, create, details with LinkedEnvironments</td><td>Program scoped</td></tr>
+<tr><td>POST</td><td>/plm/search</td><td>Read-only modeler search and whitelisted EBOM reads</td><td>Fresh 3DX auth; 503 / 403 messages. Errors carry a <code>stage</code> field: validate, authenticate or search</td></tr>
+<tr><td>GET</td><td>/plm/jbdta-get</td><td>Read-only GET to <code>boejbdtaservices/.../get*</code></td><td>Fresh 3DX auth</td></tr>
+<tr><td>POST</td><td>/plm/jbdta-export</td><td>Multipart POST to <code>postRequestToExtract3DXMLStepXMLManifest</code></td><td>Adds vcp* fields</td></tr>
+<tr><td>POST</td><td>/plm/mbse-search</td><td>MBSE search. Body: serverName, query, optional username and password</td><td>Basic auth to MBSE with the user's own credentials when sent, else the stored service account. Errors carry a <code>stage</code> field</td></tr>
+<tr><td>GET</td><td>/files/checkin-info/{packageId}</td><td>vcpPackageId, vcpCheckinUrl, vcpCheckinKey</td><td>Needs <code>package.upload</code></td></tr>
+<tr><td>POST</td><td>/files/checkin/{packageIdOrName}</td><td>NAF uploads generated file</td><td>Header <code>X-VCP-Checkin-Key</code>; fields file, requestedBy, sourceEnv</td></tr>
+<tr><td>GET / POST / PUT / DELETE</td><td>/groups...</td><td>User groups per program</td><td>Owner-only edit</td></tr>
+<tr><td>POST</td><td>/events/ticket</td><td>One-time ticket, 60 s</td><td>Authenticated</td></tr>
+<tr><td>GET</td><td>/events/stream?ticket=</td><td>SSE stream</td><td>Public path, ticket checked</td></tr>
+<tr><td>GET</td><td>/events/version</td><td>Version counter for polling</td><td></td></tr>
+<tr><td>PUT</td><td>/packages/contents/{id}/consuming-app</td><td>Set the consuming application of a content item</td><td>Program scoped</td></tr>
+<tr><td>POST</td><td>/packages/{id}/generate-manifest</td><td>Generate a model manifest for one content item; attached to the package</td><td>Needs <code>package.contents</code></td></tr>
+<tr><td>GET</td><td>/analytics/overview?days=&amp;agingDays=</td><td>PLM Analytics payload (days 1-3650, default 90; agingDays default 14)</td><td>Needs <code>analytics.view</code></td></tr>
+<tr><td>POST</td><td>/chat/heartbeat</td><td>Mark online; returns contacts (online + unread)</td><td>Program scoped</td></tr>
+<tr><td>GET / POST</td><td>/chat/messages</td><td>Conversation (last 200) / send a message</td><td>409 when the recipient is offline; max 1,000 characters</td></tr>
+<tr><td>POST</td><td>/chat/close, /chat/offline</td><td>Close a conversation / leave (logout, tab close)</td><td></td></tr>
+<tr><td>GET / POST</td><td>/admin/cron, /admin/cron/{job}/enable | disable | toggle</td><td>List and switch scheduled jobs</td><td>Needs <code>admin.manage</code></td></tr>
+</table></section>
+
+<section id="sec"><h2>3. Security detail</h2><ul>
+<li>Request order: CORS, rate limit (auth endpoints), JwtAuthFilter, controller, <code>ProgramContext.requireActive</code>.</li>
+<li>Permissions are checked by name (for example <code>package.upload</code>) through the user's role.</li>
+<li>The 3DX proxy accepts only whitelisted path patterns for structure reads and <code>get*</code> services. It never forwards arbitrary paths.</li>
+<li>Check-in compares the header with <code>CheckinKeyProvider</code> and validates the file extension against <code>vcp.checkin.allowed-extensions</code>.</li></ul></section>
+
+<section id="3dx"><h2>4. 3DX call sequence (every call)</h2>
+<pre>1 POST 3DPassport /login  -> TGT
+2 POST service ticket     -> ST (access token)
+3 GET  3DSpace redirect   -> session cookies
+4 GET  CSRF token
+5 GET  pno/person         -> preferred security context
+6 Call target service (search / jbdta-get / jbdta-export)
+7 Logout 3DSpace, logout 3DPassport</pre>
+<p>Failure mapping: connection error returns 503 "The 3DX server (X) is not reachable or the server is down at this moment"; no account returns 403 "You don't have a 3DX User Account on (X)"; an empty body from export means "Failed to publish request on Kafka!!.".</p></section>
+
+<section id="chk"><h2>5. Check-in detail</h2>
+<pre>POST /api/local-auth/files/checkin/{packageIdOrName}
+Header: X-VCP-Checkin-Key: &lt;key&gt;
+multipart: file, requestedBy, sourceEnv
+-> verify key -> resolve package by id or name -> check extension
+-> save to StorePath/&lt;package&gt; -> insert content row -> publish change event</pre>
+<p>Key source: <code>vcp.checkin.api-key</code> or env <code>VCP_CHECKIN_API_KEY</code>; otherwise generated and kept in AppSettings. Callback URL: <code>vcp.checkin.callback-base-url</code>.</p></section>
+
+<section id="sse"><h2>6. Live update detail</h2>
+<pre>ChangeEventInterceptor (after successful write) -> topic from URL -> ChangeEventService.publish(programId, topic)
+ChangeEventService: per-program subscribers, version counter, heartbeat every 25 s
+Frontend useLiveUpdates: startLiveUpdates / stopLiveUpdates / onLiveChange(topic, fn)
+Direct publishes: SDDP cron create/upload, MFTS status update, NAF check-in, program inactivation</pre></section>
+
+<section id="fe"><h2>7. Frontend (Vue 3 + Vuetify + Vite)</h2><table>
+<tr><th>File</th><th>Role</th></tr>
+<tr><td><code>LoginPage.vue / RegisterPage.vue</code></td><td>Local login; default program JBDTA.</td></tr>
+<tr><td><code>ProgramSelectPage.vue</code></td><td>Programs table; links open the dashboard; group link opens <code>ProgramGroupDialog.vue</code>.</td></tr>
+<tr><td><code>DashboardLayout.vue</code></td><td>Header, program switcher, KPI cards, package list.</td></tr>
+<tr><td><code>CreatePackageDialog.vue</code></td><td>Single/multi source, automatic/manual.</td></tr>
+<tr><td><code>PackageDetailDialog.vue</code></td><td>Search rows per environment, contents, export column, CAD viewer button.</td></tr>
+<tr><td><code>SearchProgressCard.vue</code></td><td>Popup used by the search buttons in Package Details. For MBSE / Cameo it first asks for user name and password; for 3DX it goes straight to the steps Validating user on server, Authenticated on server, Search API invoked. On failure it marks the failing step red, shows the server message and closes after 4 s. Typed credentials are cleared when it closes.</td></tr>
+<tr><td><code>GeneratePage.vue</code></td><td>Generate 3DXML/STEP in a fullscreen dialog.</td></tr>
+<tr><td><code>ExchangeView / SupplierInboxView / UserGroupsView</code></td><td>Exchange, inbox, groups.</td></tr>
+<tr><td><code>AnalyticsView.vue</code></td><td>PLM Analytics page (sidebar item shown when <code>can('analytics.view')</code>): range and aging filters, KPI cards, Chart.js bar and line charts, tables, CSV export; package names open Package Details.</td></tr>
+<tr><td><code>ChatWidget.vue</code></td><td>Floating chat button and panel; drag by the button or the panel header; position saved in localStorage (<code>chatWidgetPos</code>) and kept inside the window.</td></tr>
+<tr><td><code>SupplierCollabIcon.vue</code></td><td>Application logo (<code>public/supplier-collab-icon.svg</code>) on Login, Register, Forgot and Reset Password and in the sidebar header.</td></tr>
+<tr><td><code>composables/useRbac.js</code></td><td>Permission defaults (must match <code>PermissionSeeder</code>); loads the live list from <code>/permissions</code>.</td></tr>
+<tr><td><code>ProgramsView / PLMEnvironmentView</code></td><td>Sysadmin screens.</td></tr>
+<tr><td><code>composables/useAuthApi.js</code></td><td>Adds the bearer token and <code>X-Program-Id</code> from <code>localStorage.programId</code>.</td></tr>
+<tr><td><code>composables/useProgram.js, useLiveUpdates.js</code></td><td>Program state; SSE and polling.</td></tr>
+<tr><td><code>router/index.js</code></td><td>Routes: login, /programs, dashboard.</td></tr>
+</table></section>
+
+<section id="cfg"><h2>8. Key configuration (application.properties)</h2><table>
+<tr><th>Property</th><th>Purpose</th></tr>
+<tr><td>server port</td><td>3001 (https when <code>certs/ssl.properties</code> exists)</td></tr>
+<tr><td><code>spring.config.import</code></td><td><code>optional:file:./certs/ssl.properties</code>: keystore, passwords and the https URLs, kept out of application.properties</td></tr>
+<tr><td><code>server.ssl.*</code></td><td>PKCS12 keystore <code>certs/vcp-dev.p12</code> (signed by the local dev CA), TLS 1.2 / 1.3 only, <code>server.forward-headers-strategy=framework</code> for a TLS proxy</td></tr>
+<tr><td><code>vcp.internal-api-url</code>, <code>vcp.internal-trust-store*</code></td><td>Backend URL and truststore passed to the cron child programs so they can call the backend over https</td></tr>
+<tr><td><code>vite.config.js</code></td><td>Reads <code>ssl.properties</code>; serves https with the same keystore and proxies to <code>https://localhost:3001</code></td></tr>
+<tr><td><code>vcp.frontend-url</code>, CORS origins</td><td>Must match the host IP and port 5173, with https. CORS uses exact origin patterns (no 10.37.x.x wildcard)</td></tr>
+<tr><td><code>vcp.jwt.secret</code>, <code>vcp.security.strict</code></td><td>JWT signing secret from <code>VCP_JWT_SECRET</code>; strict mode (<code>VCP_SECURITY_STRICT</code>) refuses to start on a weak secret</td></tr><tr><td><code>vcp.sla.*</code></td><td>SLA reminder and deadline hours, check interval, extra escalation emails. See <a href="VCP_SLA_Exceptions_Security.html">SLA, Exceptions, Security</a></td></tr>
+<tr><td><code>vcp.plm.programs</code>, <code>vcp.plm.default-program</code></td><td>Seed programs; default JBDTA</td></tr>
+<tr><td><code>vcp.plm.mbse.server-urls</code></td><td>MBSE seeds (empty)</td></tr>
+<tr><td><code>vcp.checkin.*</code></td><td>api-key, callback-base-url, allowed-extensions</td></tr>
+<tr><td><code>vcp.rate-limit.auth.*</code></td><td>requests-per-minute=500</td></tr>
+<tr><td>Tomcat / Hikari</td><td>threads 500, max-connections 25000, accept-count 2000, pool 100</td></tr>
+<tr><td>multipart</td><td>unlimited size, 10 MB threshold</td></tr>
+</table></section>
+
+<section id="jobs"><h2>9. Scheduled jobs</h2><table>
+<tr><th>Job</th><th>Behaviour</th></tr>
+<tr><td>SddpInboundCronJob</td><td>SFTP import of supplier files; writes a log under logsImport; publishes a change event.</td></tr>
+<tr><td>Program purge flag job</td><td>Daily 07:00 and 90 s after start-up; flags programs after 180 days for sysadmin review.</td></tr>
+<tr><td>MftsEmailCronJob</td><td>Every 60 s (<code>vcp.mfts-email.interval-ms</code>); reads MFTS emails and updates exchange status.</td></tr>
+<tr><td>ApprovalReminderCronJob</td><td>08:00, 12:00, 16:00, 20:00 and 60 s after start-up; emails approvers of active routes that are due or overdue.</td></tr>
+<tr><td>SlaService</td><td>Every <code>vcp.sla.check-interval-minutes</code> (15 min), 90 s after start-up; not part of the Cron Jobs screen. Reminds and escalates waiting DDPs, SDDPs and approval tasks and opens entries in the Exceptions queue. See <a href="VCP_SLA_Exceptions_Security.html">SLA, Exceptions, Security</a>.</td></tr><tr><td>CronJobManager</td><td>On/off flag per job in <code>AppSettings</code> (<code>cron.&lt;job&gt;.enabled</code>); last run time in memory only (shown on PLM Analytics).</td></tr>
+</table></section>
+
+<section id="err"><h2>10. Error handling</h2><table>
+<tr><th>Case</th><th>HTTP</th><th>UI</th></tr>
+<tr><td>3DX or MBSE unreachable</td><td>503 (stage validate)</td><td>Red step Validating, message, card closes after 4 s</td></tr>
+<tr><td>No 3DX account, or MBSE credentials rejected</td><td>403 (stage authenticate)</td><td>Red step Authenticated, message, card closes after 4 s</td></tr>
+<tr><td>Not a program member / inactive program</td><td>403</td><td>Redirect to Programs page</td></tr>
+<tr><td>Group in another program</td><td>404</td><td>Not found</td></tr>
+<tr><td>Not group owner</td><td>403</td><td>Buttons hidden, "View only"</td></tr>
+<tr><td>Bad or missing check-in key</td><td>401/403</td><td>Returned to NAF</td></tr>
+<tr><td>Automatic package with Inactive environment</td><td>400</td><td>Red message</td></tr>
+</table></section>
+<section id="gaps"><h2>11. Known gaps in the current implementation</h2>
+<p>Each item links to a production-readiness requirement in <a href="VCP_Path_To_Production.html">Path To Production</a> (section 2).</p><table>
+<tr><th>Area</th><th>Where in code</th><th>Gap</th><th>Req.</th></tr>
+<tr><td>Check-in key</td><td><code>PackageCheckinController</code>, <code>CheckinKeyProvider</code></td><td><code>GET /files/checkin-info/{id}</code> returns the shared key to the browser. The callback URL is https (vcp.checkin.callback-base-url in certs/ssl.properties).</td><td>PR-11, PR-12</td></tr>
+<tr><td>Secrets</td><td><code>application.properties</code>, <code>JwtService</code>, <code>SecretsCheck</code></td><td>JWT secret now comes from <code>VCP_JWT_SECRET</code> (strict mode stops start-up on a weak one). 3DX and MBSE secrets in <code>server-urls</code> are only reported at start-up, not moved; database, SFTP and trust-store secrets are not in a secret store.</td><td>PR-10, PR-13</td></tr>
+<tr><td>Sign-in</td><td><code>AuthController</code>, <code>AuthService</code>, <code>RateLimitConfig</code>, <code>LoginPage.vue</code></td><td><code>POST /register</code> needs no authentication; token in localStorage; auth limit 500 requests/min per client. BCrypt (12 rounds) and lockout after 5 failures exist.</td><td>PR-01 to PR-05</td></tr>
+<tr><td>Export and re-export</td><td><code>PackageService.exportToMfts</code>, <code>reExchange</code></td><td>Run inside the request; when the job source file is missing both set success and continue ("Dev mode: simulating success"). Re-export updates the one <code>PackageExchangeStatus</code> row.</td><td>PR-30, PR-32, PR-33</td></tr>
+<tr><td>Generate 3DXML / STEP</td><td><code>PlmSearchController</code> (<code>/plm/jbdta-export</code>)</td><td>Forwards the request; no stored request status, timeout or retry.</td><td>PR-31</td></tr>
+<tr><td>Cron jobs</td><td><code>SddpInboundCronJob</code>, <code>JavaProcessRunner</code></td><td>javac and java run each cycle; no distributed lock.</td><td>PR-34, PR-41</td></tr>
+<tr><td>SDDP routing</td><td><code>SupplierService.cronCreate</code></td><td>Program is set from the request's program code or <code>vcp.programs.default-import-program</code>; supplier identity is not checked.</td><td>PR-23</td></tr>
+<tr><td>MBSE credentials</td><td><code>MbseSearchController</code>, <code>SearchProgressCard.vue</code></td><td>The user's MBSE password is sent in the request body over HTTPS. The three step ticks on the card advance on a short timer while one server request runs; only the failing step comes from the server.</td><td>PR-11</td></tr>
+<tr><td>Files</td><td><code>FileStorageService</code></td><td>No malware scan; no stated retention.</td><td>PR-21, PR-22</td></tr>
+<tr><td>Manifest generation</td><td><code>PackageService.generateManifest</code>, <code>ThreeDxService</code></td><td>XML is built locally from VCP data. The 3DX matrix Context needs <code>eMatrix.jni</code>, available only on the 3DSpace Linux host; on Windows development machines the Context is not created. Debug output (<code>System.out</code> of the parameter map) is still in the code.</td><td>PR-31</td></tr>
+<tr><td>Chat</td><td><code>ChatService</code></td><td>Presence is in memory on one instance; messages are not part of the audit trail.</td><td>PR-41</td></tr>
+<tr><td>Analytics</td><td><code>AnalyticsService</code></td><td>Job health shows the last run since start-up only; no run history or failure count.</td><td>PR-40</td></tr>
+<tr><td>Schema</td><td><code>SchemaMigrator</code>, <code>db/export-schema.ps1</code></td><td>Two ways of creating tables. <code>PurgeRequests</code> and <code>PurgeHistory</code> (created by <code>SchemaMigrator</code>, no references in the service code found) duplicate <code>ProgramPurgeRequests</code> and <code>ProgramPurgeHistory</code>, which the program purge workflow uses.</td><td>PR-43</td></tr>
+</table></section></main><!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>

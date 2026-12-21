@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - DDP Export and Re-Export</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#eef3fa;color:#1f2933}
+h1{text-align:center;color:#0b4f9c;font-size:28px;margin:22px 0 4px}
+.sub{text-align:center;color:#52606d;margin-bottom:16px}
+.panel{max-width:1400px;margin:0 auto 22px;background:#fff;border:1px solid #cfd8e6;border-radius:14px;padding:16px 22px}
+.panel h2{margin:0 0 12px;color:#0b4f9c;font-size:19px;border-bottom:2px solid #dbe6f5;padding-bottom:6px}
+.flow{display:flex;align-items:stretch;flex-wrap:wrap;gap:0}
+.step{flex:1 1 130px;min-width:120px;max-width:200px;border-radius:12px;padding:10px 8px;text-align:center;color:#fff;font-size:12.5px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.step b{display:block;font-size:14px;margin-bottom:3px}
+.step i{display:block;font-style:normal;font-size:11px;opacity:.9;margin-top:3px}
+.ar{align-self:center;font-size:24px;color:#6b7c93;padding:0 5px}
+.draft{background:#7e8fb5}.work{background:#f59e0b}.appr{background:#0ea5a4}.rel{background:#1d6fe0}.exch{background:#5b3fd0}.obs{background:#d32f2f}
+.ok{background:#4caf50}.bad{background:#f44336}.pend{background:#ffc107;color:#3a2e00}
+.db{background:#4527a0}.sys{background:#1565c0}.ext{background:#00796b}.usr{background:#ef6c00}.fs{background:#6d4c41}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.note{flex:1 1 300px;border-radius:10px;padding:10px 14px;font-size:13px;border:1px solid}
+.n1{background:#fff8e1;border-color:#f9a825}.n2{background:#e8f5e9;border-color:#66bb6a}.n3{background:#ffebee;border-color:#e57373}.n4{background:#e3f2fd;border-color:#64b5f6}
+.pipe{background:linear-gradient(#dcecff,#b9d7fa);border:2px solid #7db2ee;border-radius:40px;padding:14px 20px;margin-top:10px}
+.pipe .t{text-align:center;font-weight:700;color:#fff;background:#1d6fe0;display:inline-block;padding:3px 18px;border-radius:14px;margin-bottom:10px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{border:1px solid #d5dbe3;padding:5px 9px;text-align:left;vertical-align:top}th{background:#e8eef9}
+.lane{display:flex;gap:8px;margin-bottom:6px;align-items:stretch}
+.lane .lb{width:130px;flex:none;border-radius:8px;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px}
+.lane .cells{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f6f9fd;border:1px dashed #b8c7dd;border-radius:8px;padding:6px}
+.cell{background:#fff;border:2px solid;border-radius:8px;padding:5px 9px;font-size:12.5px;flex:1 1 140px;max-width:230px}
+.lane.u .cell{border-color:#ef6c00}.lane.s .cell{border-color:#1565c0}.lane.d .cell{border-color:#4527a0}.lane.f .cell{border-color:#6d4c41}.lane.x .cell{border-color:#00796b}
+.cell .no{display:inline-block;background:#0b4f9c;color:#fff;border-radius:50%;width:19px;height:19px;text-align:center;line-height:19px;font-size:11px;margin-right:5px;font-weight:700}
+</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a class="cur" href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> DDP Export and Re-Export Flow</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<h1>The DDP Exchange Journey: From Creation to Supplier Delivery</h1>
+<div class="sub">Package lifecycle, MFTS export, supplier receipt tracking and re-export (as implemented in PackageService and ExchangeService)</div>
+
+<div class="panel" style="padding:8px 8px 4px"><svg viewBox="0 0 1000 520" width="100%" style="display:block;max-width:1300px;margin:0 auto" font-family="Segoe UI,Arial,sans-serif">
+<defs>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f2ff"/><stop offset="1" stop-color="#a9cdf5"/></linearGradient>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8aa4c8"/></marker>
+</defs>
+<rect x="0" y="0" width="1000" height="520" fill="#fff"/>
+<!-- right panel -->
+<rect x="520" y="55" width="475" height="460" rx="26" fill="#e8f1fb"/>
+<text x="265" y="48" text-anchor="middle" font-size="19" font-weight="700" fill="#222">The Linear Maturity Path</text>
+<text x="757" y="48" text-anchor="middle" font-size="19" font-weight="700" fill="#222">Distribution &amp; Exchange Tracking</text>
+<path d="M105,34 H60 Q50,34 50,44 V470" fill="none" stroke="#b9c4d4" stroke-width="1.5"/>
+<path d="M425,34 H470 Q480,34 480,44 V190" fill="none" stroke="#b9c4d4" stroke-width="1.5"/>
+<!-- phone -->
+<rect x="12" y="170" width="78" height="190" rx="14" fill="#2f6fd0" stroke="#1d4fa0" stroke-width="3"/>
+<rect x="20" y="186" width="62" height="158" rx="8" fill="#cfe3fb"/>
+<polygon points="51,230 76,244 76,274 51,288 26,274 26,244" fill="#4a90e2" stroke="#1d4fa0"/><text x="51" y="265" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">DDP</text>
+<!-- DDP cube -->
+<g transform="translate(205,118)"><polygon points="0,-34 34,-15 34,25 0,44 -34,25 -34,-15" fill="#5aa2ea" stroke="#1d4fa0" stroke-width="2"/><polyline points="-34,-15 0,4 34,-15" fill="none" stroke="#1d4fa0" stroke-width="2"/><line x1="0" y1="4" x2="0" y2="44" stroke="#1d4fa0" stroke-width="2"/><text x="0" y="14" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">DDP</text></g>
+<text x="118" y="82" font-size="9.5" fill="#333" text-anchor="middle">Element</text><text x="118" y="93" font-size="9.5" fill="#333" text-anchor="middle">Selection</text>
+<text x="238" y="78" font-size="9.5" fill="#333" text-anchor="middle">Engineering</text><text x="238" y="89" font-size="9.5" fill="#333" text-anchor="middle">Design</text>
+<text x="262" y="124" font-size="9.5" fill="#333">Tooling</text>
+<text x="256" y="150" font-size="9.5" fill="#333">Quality</text><text x="256" y="161" font-size="9.5" fill="#333">Provisions</text>
+<polygon points="190,160 220,160 205,205" fill="#cfe3fb" opacity=".8"/>
+<!-- state tiles -->
+<g font-size="12.5" font-weight="700" text-anchor="middle" fill="#222">
+<rect x="120" y="205" width="82" height="80" rx="14" fill="#c9d3ec" stroke="#8c9bc4"/><text x="161" y="256" font-size="32">&#128274;</text>
+<text x="161" y="308">DRAFT</text>
+<rect x="232" y="205" width="82" height="80" rx="14" fill="#ffb300" stroke="#e08f00"/><text x="273" y="256" font-size="32">&#9881;</text>
+<text x="273" y="308">IN WORK</text>
+<rect x="344" y="205" width="82" height="80" rx="14" fill="#e3f2fd" stroke="#9fc6ea"/><text x="385" y="256" font-size="32">&#9989;</text>
+<text x="385" y="308" font-size="11.5">IN APPROVAL</text>
+<rect x="456" y="205" width="82" height="80" rx="14" fill="#1e88e5" stroke="#1565c0"/><text x="497" y="256" font-size="32" fill="#fff">&#128230;</text>
+<text x="497" y="308">RELEASED</text>
+</g>
+<g stroke="#8aa4c8" stroke-width="2.5" marker-end="url(#ah)"><line x1="202" y1="245" x2="230" y2="245"/><line x1="314" y1="245" x2="342" y2="245"/><line x1="426" y1="245" x2="454" y2="245"/></g>
+<!-- obsolete -->
+<polygon points="300,395 342,470 258,470" fill="#e53935" stroke="#b71c1c" stroke-width="3" stroke-linejoin="round"/><text x="300" y="455" text-anchor="middle" font-size="34" font-weight="700" fill="#fff">!</text>
+<text x="300" y="492" text-anchor="middle" font-size="13" font-weight="700" fill="#222">OBSOLETE</text>
+<path d="M50,470 V420 Q50,412 58,412 H235" fill="none" stroke="#b9c4d4" stroke-width="1.5"/>
+<text x="100" y="448" font-size="11.5" font-weight="700" fill="#222">The Obsolete State:</text>
+<text x="100" y="463" font-size="10.5" fill="#222">Any package, regardless of its</text><text x="100" y="476" font-size="10.5" fill="#222">current state, can be transitioned</text><text x="100" y="489" font-size="10.5" fill="#222">to Obsolete.</text>
+<!-- publications -->
+<g transform="translate(528,265)"><rect x="0" y="0" width="30" height="38" rx="3" fill="#fff" stroke="#6a8fc7"/><rect x="8" y="-8" width="30" height="38" rx="3" fill="#fff" stroke="#6a8fc7"/><rect x="16" y="-16" width="30" height="38" rx="3" fill="#fff" stroke="#6a8fc7"/></g>
+<rect x="523" y="318" width="70" height="17" rx="8" fill="#dbe9fb" stroke="#6a8fc7"/><text x="558" y="330" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4fa0">Publications</text>
+<!-- pipeline -->
+<path d="M540,270 H978" fill="none" stroke="url(#pg)" stroke-width="34" stroke-linecap="round"/>
+<path d="M560,270 V150 Q560,128 582,128 H936 Q958,128 958,150 V270" fill="none" stroke="url(#pg)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M560,270 V150 Q560,128 582,128 H936 Q958,128 958,150 V270" fill="none" stroke="#7db2ee" stroke-width="1.5" opacity=".6"/>
+<rect x="650" y="112" width="190" height="32" rx="16" fill="#1d6fe0"/><text x="745" y="133" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">MFTS Distribution Pipeline</text>
+<g font-size="12.5" font-weight="700" text-anchor="middle" fill="#1b3a6b">
+<text x="618" y="220">SENT TO</text><text x="618" y="235">MFTS</text>
+<text x="742" y="220">RECEIVED</text><text x="742" y="235">BY MFTS</text>
+<text x="868" y="220">RECEIVED BY</text><text x="868" y="235">SUPPLIER</text></g>
+<g><circle cx="618" cy="270" r="25" fill="#4caf50" stroke="#fff" stroke-width="3"/><circle cx="742" cy="270" r="25" fill="#4caf50" stroke="#fff" stroke-width="3"/><circle cx="868" cy="270" r="25" fill="#4caf50" stroke="#fff" stroke-width="3"/>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M606,271 L615,280 L632,260"/><path d="M730,271 L739,280 L756,260"/><path d="M856,271 L865,280 L882,260"/></g></g>
+<g fill="#4caf50" opacity=".9"><rect x="652" y="260" width="14" height="18" rx="2"/><rect x="776" y="260" width="14" height="18" rx="2"/><rect x="900" y="260" width="14" height="18" rx="2"/></g>
+<!-- factory -->
+<circle cx="962" cy="270" r="26" fill="#fff" stroke="#7db2ee" stroke-width="3"/><text x="962" y="281" text-anchor="middle" font-size="28">&#127981;</text>
+<!-- failed branch -->
+<path d="M790,285 Q800,350 840,350" fill="none" stroke="url(#pg)" stroke-width="22" stroke-linecap="round"/>
+<rect x="800" y="312" width="14" height="18" rx="2" fill="#f44336"/>
+<circle cx="868" cy="350" r="26" fill="#f44336" stroke="#fff" stroke-width="3"/>
+<g stroke="#fff" stroke-width="6" stroke-linecap="round"><line x1="858" y1="340" x2="878" y2="360"/><line x1="878" y1="340" x2="858" y2="360"/></g>
+<rect x="912" y="338" width="14" height="18" rx="2" fill="#fde0dc" stroke="#f44336"/>
+<!-- legend -->
+<path d="M720,332 L690,380" fill="none" stroke="#fff" stroke-width="2"/>
+<rect x="545" y="378" width="275" height="125" rx="10" fill="#fff" stroke="#c5d3e6"/>
+<text x="560" y="400" font-size="14" font-weight="700" fill="#222">Real-Time Status Indicators</text>
+<line x1="560" y1="407" x2="805" y2="407" stroke="#e1e6ee"/>
+<circle cx="575" cy="428" r="12" fill="#4caf50"/><path d="M569,428 L573,433 L582,422" fill="none" stroke="#fff" stroke-width="3"/>
+<text x="598" y="426" font-size="12" font-weight="700">Success / Received</text><text x="598" y="440" font-size="10.5" fill="#555">#4CAF50</text>
+<circle cx="575" cy="458" r="12" fill="#f44336"/><g stroke="#fff" stroke-width="3"><line x1="570" y1="453" x2="580" y2="463"/><line x1="580" y1="453" x2="570" y2="463"/></g>
+<text x="598" y="456" font-size="12" font-weight="700">Failed / Rejected</text><text x="598" y="470" font-size="10.5" fill="#555">#f44336</text>
+<circle cx="575" cy="488" r="12" fill="#ffc107"/><path d="M575,481 V488 L580,491" fill="none" stroke="#fff" stroke-width="2.5"/>
+<text x="598" y="486" font-size="12" font-weight="700">In Progress / Pending</text><text x="598" y="500" font-size="10.5" fill="#555">#ffc107</text>
+<!-- supplier receipt -->
+<text x="835" y="420" font-size="12.5" font-weight="700" fill="#222">Supplier Receipt Tracking:</text>
+<text x="835" y="436" font-size="10.5" fill="#222">The system tracks every hop: Sent</text><text x="835" y="449" font-size="10.5" fill="#222">to MFTS, Received by MFTS, and</text><text x="835" y="462" font-size="10.5" fill="#222">Received by Supplier.</text>
+</svg>
+<div style="text-align:center;font-size:12px;color:#52606d;padding:2px 0 8px">Maturity path and distribution tracking as implemented. After Released, a package moves to Exchange when the MFTS export succeeds.</div></div>
+
+<div class="panel"><h2>1. Package maturity path and distribution tracking</h2>
+<div class="flow">
+ <div class="step draft"><b>DRAFT</b>Private to creator<i>create package</i></div><div class="ar">&#10140;</div>
+ <div class="step work"><b>IN WORK</b>Content and files added<i>Promote</i></div><div class="ar">&#10140;</div>
+ <div class="step appr"><b>IN APPROVAL</b>Approval route tasks<i>Promote (reject = Demote to In Work)</i></div><div class="ar">&#10140;</div>
+ <div class="step rel"><b>RELEASED</b>Approved and ready<i>Export to MFTS</i></div><div class="ar">&#10140;</div>
+ <div class="step exch"><b>EXCHANGE</b>Sent to supplier path<i>Re-export allowed</i></div>
+</div>
+<div class="row"><div class="note n3"><b>Obsolete.</b> A Released or Exchange package can move to <span class="step obs" style="display:inline;padding:1px 8px;border-radius:6px">OBSOLETE</span>. Transitions come from the table <code>PackageStateTransitions</code>.</div>
+<div class="note n4"><b>States used by the application:</b> Draft, In Work, In Approval, Released, Exchange, Obsolete (table <code>PackageStateTransitions</code>).</div></div>
+
+<div class="pipe"><div class="t">MFTS Distribution Pipeline (table PackageExchangeStatus)</div>
+<div class="flow">
+ <div class="step ok"><b>SENT TO MFTS</b>SentToMFTS = 1<i>set when SFTP upload succeeds</i></div><div class="ar">&#10140;</div>
+ <div class="step ok"><b>RECEIVED BY MFTS</b>SentToSupplier = 1<i>status update from MFTS</i></div><div class="ar">&#10140;</div>
+ <div class="step ok"><b>RECEIVED BY SUPPLIER</b>ReceivedBySupplier = 1<i>ReceivedAt timestamp</i></div><div class="ar">&#10140;</div>
+ <div class="step bad"><b>FAILED</b>FailedToReceive = 1<i>FailedAt timestamp</i></div>
+</div></div>
+<div class="row">
+<div class="note n2"><span class="dot" style="background:#4caf50"></span><b>Success / Received</b> #4CAF50</div>
+<div class="note n3"><span class="dot" style="background:#f44336"></span><b>Failed / Rejected</b> #f44336</div>
+<div class="note n1"><span class="dot" style="background:#ffc107"></span><b>In progress / Pending</b> #ffc107 (Exchange screen: "In Transit" = sent to MFTS but not yet received)</div>
+</div></div>
+
+<div class="panel"><h2>2. DDP Export to MFTS (Released to Exchange)</h2>
+<div class="lane u"><div class="lb usr">User</div><div class="cells">
+ <div class="cell"><span class="no">1</span>Opens a Released package, clicks <b>Export to MFTS</b></div>
+ <div class="cell"><span class="no">9</span>Sees success message and status Exchange</div></div></div>
+<div class="lane s"><div class="lb sys">VCP Backend</div><div class="cells">
+ <div class="cell"><span class="no">2</span>Validate package is Released and user has permission</div>
+ <div class="cell"><span class="no">3</span>Select package files named <code>*Boeing_81205_*</code></div>
+ <div class="cell"><span class="no">4</span>Copy files to the MFTS <b>outbound</b> folder</div>
+ <div class="cell"><span class="no">5</span>Compile and run <code>jbdtasvc_SFTP_DDP_File_Transfer</code>; write run log</div>
+ <div class="cell"><span class="no">7</span>Clean up outbound copies</div>
+ <div class="cell"><span class="no">8</span>On success: Status = Exchange; PackageWorkflow and PackageHistory rows (EXPORTED_MFTS); create exchange record; publish live update</div></div></div>
+<div class="lane f"><div class="lb fs">File store</div><div class="cells">
+ <div class="cell">StorePath (package files, PackageFiles) to outbound folder; log in MFTS cron log path</div></div></div>
+<div class="lane x"><div class="lb ext">MFTS / SFTP</div><div class="cells">
+ <div class="cell"><span class="no">6</span>SFTP upload of the files. Output must contain "File uploaded successfully", "moved successfully" or "is empty"</div>
+ <div class="cell">MFTS delivers to the supplier; status updates return to VCP (ExchangeService)</div></div></div>
+<div class="lane d"><div class="lb db">SQL Server</div><div class="cells">
+ <div class="cell">Packages.Status = Exchange</div><div class="cell">PackageWorkflow, PackageHistory</div>
+ <div class="cell">PackageExchangeStatus: SentBy, SentToMFTS = 1, MFTSSentAt, ExportFileName (suffix <code>_DDP-#########</code> removed)</div></div></div>
+<div class="row"><div class="note n3"><b>If SFTP fails:</b> the package is not promoted and stays Released. History logs EXPORT_MFTS_FAILED with the error, and the user sees "SFTP upload failed. Package remains in Released state."</div>
+<div class="note n4"><b>Dev mode:</b> when the cron job source file is not present, the backend simulates success.</div></div></div>
+
+<div class="panel"><h2>3. DDP Re-Export (package already in Exchange)</h2>
+<div class="flow">
+ <div class="step usr"><b>1. User</b>Clicks Re-Export on an Exchange package</div><div class="ar">&#10140;</div>
+ <div class="step sys"><b>2. Validate</b>Status must be Exchange, else 400 "Only Exchange packages can be re-exchanged"</div><div class="ar">&#10140;</div>
+ <div class="step sys"><b>3. Collect files</b>PackageFiles with <code>Boeing_81205_</code>; none = 400</div><div class="ar">&#10140;</div>
+ <div class="step fs"><b>4. Copy</b>Files to MFTS outbound folder</div><div class="ar">&#10140;</div>
+ <div class="step ext"><b>5. SFTP</b>Run transfer job, write <code>reexchange_&lt;pkg&gt;_&lt;time&gt;.log</code></div><div class="ar">&#10140;</div>
+ <div class="step sys"><b>6. Clean up</b>Delete outbound copies</div>
+</div>
+<div class="flow" style="margin-top:12px">
+ <div class="step ok"><b>7a. Success</b>Package stays in Exchange<i>history RE_EXCHANGED</i></div><div class="ar">&#10140;</div>
+ <div class="step db"><b>8. Reset tracking</b>Update the existing exchange row</div><div class="ar">&#10140;</div>
+ <div class="step pend"><b>9. Pending again</b>SentToMFTS = 1; supplier and received flags cleared</div><div class="ar">&#10140;</div>
+ <div class="step ok"><b>10. Live update</b>Exchange screen refreshes</div>
+</div>
+<div class="flow" style="margin-top:12px"><div class="step bad" style="max-width:420px"><b>7b. Failure</b>History RE_EXCHANGE_FAILED with the SFTP error; the exchange row is not changed; package stays in Exchange</div></div>
+<table><tr><th>PackageExchangeStatus column</th><th>Set on first export</th><th>Reset on re-export</th></tr>
+<tr><td>SentToMFTS / MFTSSentAt</td><td>1 / now</td><td>1 / now</td></tr>
+<tr><td>SentToSupplier / SupplierSentAt</td><td>0 / empty</td><td>0 / NULL</td></tr>
+<tr><td>ReceivedBySupplier / ReceivedAt</td><td>0 / empty</td><td>0 / NULL</td></tr>
+<tr><td>FailedToReceive / FailedAt</td><td>0 / empty</td><td>0 / NULL</td></tr>
+<tr><td>SentBy, SentAt, ExportFileName, ExportedAtLocale, Comments</td><td>set (new row)</td><td>overwritten on the same row</td></tr></table></div>
+
+<div class="panel"><h2>4. Export versus Re-Export</h2><table>
+<tr><th>Item</th><th>Export</th><th>Re-Export</th></tr>
+<tr><td>Required state</td><td>Released</td><td>Exchange</td></tr>
+<tr><td>State change</td><td>Released to Exchange</td><td>None</td></tr>
+<tr><td>Exchange record</td><td>Inserted</td><td>Existing row updated and flags reset</td></tr>
+<tr><td>History action</td><td>EXPORTED_MFTS / EXPORT_MFTS_FAILED</td><td>RE_EXCHANGED / RE_EXCHANGE_FAILED</td></tr>
+<tr><td>Workflow row</td><td>Yes (Released to Exchange)</td><td>No</td></tr>
+<tr><td>Log file</td><td>MFTS cron log path, per run</td><td><code>reexchange_&lt;package&gt;_&lt;time&gt;.log</code></td></tr>
+</table></div>
+<!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>

@@ -1,0 +1,372 @@
+// TEMPLATE - copy to jbdtasvc_MFTS_Imap_EmailProcessor.java and pass the IMAP account with -D properties.
+// The real file is git-ignored.
+import java.util.Properties;
+import jakarta.mail.*;
+import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.search.FlagTerm;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+
+/**
+ * MFTS IMAP Email Processor
+ * Contains all email reading/processing/deletion logic.
+ * Called from jbdtasvc_SFTP_DDP_File_Transfer after SFTP upload.
+ */
+public class jbdtasvc_MFTS_Imap_EmailProcessor {
+
+    // IMAP Configuration
+    private static final String IMAP_HOST = System.getProperty("MFTS_IMAP_HOST", "imap.example.com");
+    private static final int IMAP_PORT = 993;
+    private static final String USERNAME = System.getProperty("MFTS_IMAP_USERNAME", "");
+    private static final String PASSWORD = System.getProperty("MFTS_IMAP_PASSWORD", "");
+    private static final String FOLDER_NAME = "INBOX";
+	public static final String INPUT_FILE_NAME = "http_input.in.properties";
+
+    // Database Configuration — calls Node.js API instead of direct JDBC
+    private static final String NODE_API_URL = System.getProperty("NODE_API_URL", "http://localhost:3001/api/local-auth/exchange/mfts-status");
+
+    // Store last API response data for email sending
+    private static String lastApiPackageName = "";
+    private static String lastApiOwnerName = "";
+    private static String lastApiApproverName = "";
+    private static String lastApiUpdatedAt = "";
+    private static String lastApiAppUrl = "";
+
+    /**
+     * Update PackageExchangeStatus via Node.js API based on ExportFileName match.
+     */
+    private static void updateExchangeStatus(String producerFilename, boolean isSuccess, String emailInfo) {
+        if (producerFilename == null || producerFilename.trim().isEmpty()) {
+            System.out.println("[DB] No producer filename to match.");
+            return;
+        }
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(NODE_API_URL);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+
+            String status = isSuccess ? "success" : "failed";
+            String jsonBody = "{\"exportFileName\":\"" + producerFilename.trim().replace("\"", "\\\"") + "\",\"status\":\"" + status + "\"}";
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonBody.getBytes("UTF-8"));
+                os.flush();
+            }
+
+            int responseCode = conn.getResponseCode();
+            BufferedReader br = new BufferedReader(new InputStreamReader(
+                responseCode >= 200 && responseCode < 300 ? conn.getInputStream() : conn.getErrorStream()
+            ));
+            StringBuilder response = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) response.append(line);
+            br.close();
+
+            System.out.println("[DB] API Response (" + responseCode + "): " + response.toString());
+            if (responseCode >= 200 && responseCode < 300) {
+                System.out.println("[DB] " + (isSuccess ? "SUCCESS" : "FAILED") + " status updated for ExportFileName=" + producerFilename);
+                // Parse response JSON for email data
+                String resp = response.toString();
+                lastApiPackageName = extractJsonField(resp, "packageName");
+                lastApiOwnerName = extractJsonField(resp, "ownerName");
+                lastApiApproverName = extractJsonField(resp, "approverName");
+                lastApiUpdatedAt = extractJsonField(resp, "updatedAt");
+                lastApiAppUrl = extractJsonField(resp, "appUrl");
+            } else {
+                System.err.println("[DB] Failed to update status. HTTP " + responseCode);
+            }
+        } catch (Exception e) {
+            System.err.println("[DB] Error updating exchange status via API: " + e.getMessage());
+            e.printStackTrace();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+    /**
+     * Reads MFTS notification emails, processes them, deletes after processing,
+     * and calls MainClass with extracted email info.
+     */
+    public static void main(String[] args) {
+        Store store = null;
+        Folder folder = null;
+        String emailResponse = "";
+		
+        try {
+            // Setup IMAP properties
+            Properties properties = new Properties();
+            properties.put("mail.store.protocol", "imaps");
+            properties.put("mail.imaps.host", IMAP_HOST);
+            properties.put("mail.imaps.port", String.valueOf(IMAP_PORT));
+            properties.put("mail.imaps.ssl.enable", "true");
+            properties.put("mail.imaps.ssl.trust", "*");
+            properties.put("mail.imaps.connectiontimeout", "10000");
+            properties.put("mail.imaps.timeout", "10000");
+
+            // Connect to the mail server
+            jakarta.mail.Session session = Session.getInstance(properties);
+            store = session.getStore("imaps");
+            store.connect(IMAP_HOST, IMAP_PORT, USERNAME, PASSWORD);
+            System.out.println("Connected to IMAP server: " + IMAP_HOST);
+
+            // Open the folder in READ_WRITE mode (required for deletion)
+            folder = store.getFolder(FOLDER_NAME);
+            folder.open(Folder.READ_WRITE);
+
+            // Fetch unread messages
+            Message[] messages = folder.search(
+                new FlagTerm(new Flags(Flags.Flag.SEEN), false)
+            );
+
+            System.out.println("Found " + messages.length + " unread message(s).");
+
+            for (Message message : messages) {
+                try {
+                    // Process the email and collect response
+                    emailResponse = processEmail(message, emailResponse);
+
+                    // Mark the message for deletion after successful processing
+                    message.setFlag(Flags.Flag.DELETED, true);
+                    System.out.println("Marked for deletion: " + message.getSubject());
+
+                } catch (Exception e) {
+                    System.err.println("Error processing message: " + message.getSubject());
+                    e.printStackTrace();
+                    // Do NOT mark for deletion if processing failed
+                }
+            }
+
+            // Expunge (permanently remove) deleted messages when closing
+            folder.close(true);
+            System.out.println("Folder closed. Deleted messages expunged.");
+
+        } catch (AuthenticationFailedException e) {
+            System.err.println("Authentication failed. Check username/password.");
+            e.printStackTrace();
+        } catch (MessagingException e) {
+            System.err.println("Error connecting to mail server.");
+            e.printStackTrace();
+        } finally {
+            try {
+                if (folder != null && folder.isOpen()) {
+                    folder.close(false);
+                }
+                if (store != null && store.isConnected()) {
+                    store.close();
+                }
+            } catch (MessagingException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    /**
+     * Process a single email message.
+     * Extracts MFTS routing event details from HTML body.
+     */
+    private static String processEmail(Message message, String emailResponse) throws Exception {
+        String from = message.getFrom() != null ? message.getFrom()[0].toString() : "Unknown";
+        String subject = message.getSubject();
+        java.util.Date sentDate = message.getSentDate();
+        String contentType = message.getContentType();
+
+        System.out.println("--------------------------------------------------");
+        System.out.println("From:    " + from);
+        System.out.println("Subject: " + subject);
+        System.out.println("Date:    " + sentDate);
+        System.out.println("Type:    " + contentType);
+
+        // Extract body text
+        String body = getTextContent(message);
+
+        if (body != null) {
+            // Strip HTML tags to get plain text
+            String plainText = body.replaceAll("<[^>]+>", "")
+                                   .replaceAll("&nbsp;", " ")
+                                   .replaceAll("&amp;", "&")
+                                   .replaceAll("\\s+", " ")
+                                   .trim();
+
+            System.out.println("Plain Text: " + plainText);
+
+            // Extract key fields from the MFTS notification
+            String eventCode = extractField(plainText, "Event Code:");
+            String eventMessage = extractField(plainText, "Event Message:");
+            String producer = extractField(plainText, "Producer:");
+            String consumer = extractField(plainText, "Consumer:");
+            String producerFilename = extractField(plainText, "Producer Filename:");
+            String timestamp = extractField(plainText, "Timestamp:");
+
+            System.out.println("------ Extracted Fields ------");
+            System.out.println("Event Code:        " + eventCode);
+            System.out.println("Event Message:     " + eventMessage);
+            System.out.println("Producer:          " + producer);
+            System.out.println("Consumer:          " + consumer);
+            System.out.println("Producer Filename: " + producerFilename);
+            System.out.println("Timestamp:         " + timestamp);
+
+			String[] argsForNextJavaCallSuccess = {INPUT_FILE_NAME, "success","",producerFilename,"","",""};
+			String[] argsForNextJavaCallFailed = {INPUT_FILE_NAME, "failed","",producerFilename,"","",""};
+
+            // Build email response string
+            emailResponse = eventCode + "|" + eventMessage + "|" + producer + "|" + consumer + "|" + producerFilename + "|" + timestamp;
+            if (emailResponse != null && (emailResponse.contains("FG_0419|Delivery is now Complete.|3DX_PLM|JAXA") || emailResponse.contains("FG_0419|Delivery is now Complete.|3DX_PLM|Jon_Test_1"))) {
+				System.out.println("Status:        Success:::::::::::" );
+				System.out.println("emailResponse:        " + emailResponse);
+				argsForNextJavaCallSuccess[4] = emailResponse;
+				argsForNextJavaCallSuccess[5] = "";
+				System.out.println("argsForNextJavaCallSuccess[4]" +argsForNextJavaCallSuccess[4]);
+				// Update DB: mark as delivered successfully
+				updateExchangeStatus(producerFilename, true, emailResponse);
+				// Send DDP Export Status email via BOE_DDPStatusEmailSender
+				try {
+					// Read API response for package details
+					String apiOwner = lastApiOwnerName;
+					String apiApprover = lastApiApproverName;
+					String apiUpdatedAt = lastApiUpdatedAt;
+					String apiAppUrl = lastApiAppUrl;
+					String apiPackageName = lastApiPackageName;
+
+					BOE_DDPStatusEmailSender sender = new BOE_DDPStatusEmailSender();
+					BOE_DDPStatusEmailSender.DDPRecord record = new BOE_DDPStatusEmailSender.DDPRecord();
+					record.name = apiPackageName != null && !apiPackageName.isEmpty() ? apiPackageName : producerFilename;
+					record.ddpFileName = producerFilename;
+					record.sentBy = apiOwner != null && !apiOwner.isEmpty() ? apiOwner : (producer != null ? producer : "3DX_PLM");
+					record.sentDate = apiUpdatedAt != null && !apiUpdatedAt.isEmpty() ? apiUpdatedAt : (timestamp != null ? timestamp : new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()));
+					record.sentToMFTS = true;
+					record.receivedByMFTS = true;
+					record.sentToSupplier = true;
+					record.receivedBySupplier = true;
+
+					String toEmails = System.getProperty("EXCHANGE_NOTIFY_EMAILS", "");
+					String ddpName = apiPackageName != null && !apiPackageName.isEmpty() ? apiPackageName : producerFilename.replace(".zip", "");
+					String statusMsg = "Exported Successfully On MFTS";
+					String ddpOwner = apiOwner != null && !apiOwner.isEmpty() ? apiOwner : "3DX_PLM";
+					String ddpApprover = apiApprover != null && !apiApprover.isEmpty() ? apiApprover : ddpOwner;
+					String serverLabel = apiAppUrl != null && !apiAppUrl.isEmpty() ? apiAppUrl : "http://localhost:5173";
+
+					sender.buildAndSend(
+						System.getProperty("MFTS_MAIL_FROM", "noreply@example.com"), "VCP Supplier Collaboration",
+						toEmails,
+						"DDP Status : " + ddpName + " " + statusMsg,
+						ddpName, statusMsg,
+						ddpOwner, ddpApprover,
+						record.sentDate, record, serverLabel, null
+					);
+					System.out.println("[Email] DDP Export success email sent to: " + toEmails);
+				} catch (Exception emailEx) {
+					System.err.println("[Email] Failed to send DDP status email: " + emailEx.getMessage());
+					emailEx.printStackTrace();
+				}
+            } else if (emailResponse != null && emailResponse.contains("FG_0455") && emailResponse.contains("3DX_PLM")) {
+				System.out.println("Status:        Failed:::::::::::" );
+				System.out.println("emailResponse:        " + emailResponse);
+				argsForNextJavaCallFailed[4] = emailResponse;
+				argsForNextJavaCallFailed[5] = "";
+				// Update DB: mark as failed
+				updateExchangeStatus(producerFilename, false, emailResponse);
+			}
+			
+        }
+
+        // Check for attachments
+        if (message.getContentType().contains("multipart")) {
+            Multipart multipart = (Multipart) message.getContent();
+            for (int i = 0; i < multipart.getCount(); i++) {
+                BodyPart bodyPart = multipart.getBodyPart(i);
+                if (Part.ATTACHMENT.equalsIgnoreCase(bodyPart.getDisposition())) {
+                    String fileName = bodyPart.getFileName();
+                    System.out.println("Attachment: " + fileName);
+                }
+            }
+        }
+
+        System.out.println("Processing complete.");
+        return emailResponse;
+    }
+
+    /**
+     * Extracts plain text content from a message (handles multipart).
+     */
+    private static String getTextContent(Message message) throws Exception {
+        Object content = message.getContent();
+
+        if (content instanceof String) {
+            return (String) content;
+        }
+
+        if (content instanceof MimeMultipart) {
+            return getTextFromMimeMultipart((MimeMultipart) content);
+        }
+
+        return null;
+    }
+
+    /**
+     * Recursively extracts text from multipart messages.
+     */
+    private static String getTextFromMimeMultipart(MimeMultipart mimeMultipart) throws Exception {
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < mimeMultipart.getCount(); i++) {
+            BodyPart bodyPart = mimeMultipart.getBodyPart(i);
+            String contentType = bodyPart.getContentType();
+
+            if (contentType.contains("text/plain")) {
+                result.append(bodyPart.getContent().toString());
+            } else if (contentType.contains("text/html")) {
+                if (result.length() == 0) {
+                    result.append(bodyPart.getContent().toString());
+                }
+            } else if (bodyPart.getContent() instanceof MimeMultipart) {
+                result.append(getTextFromMimeMultipart((MimeMultipart) bodyPart.getContent()));
+            }
+        }
+
+        return result.toString();
+    }
+
+    /**
+     * Extracts a field value from plain text based on label.
+     */
+    private static String extractField(String text, String label) {
+        int startIndex = text.indexOf(label);
+        if (startIndex == -1) return "N/A";
+
+        startIndex += label.length();
+        String[] knownLabels = {"Event Code:", "Event Message:", "Producer:", "Consumer:",
+                                "Producer Filename:", "Timestamp:", "======="};
+
+        int endIndex = text.length();
+        for (String nextLabel : knownLabels) {
+            int nextIdx = text.indexOf(nextLabel, startIndex);
+            if (nextIdx > startIndex && nextIdx < endIndex) {
+                endIndex = nextIdx;
+            }
+        }
+        return text.substring(startIndex, endIndex).trim();
+    }
+
+    /**
+     * Simple JSON field extractor (avoids needing a JSON library).
+     * Extracts value for "key":"value" pattern.
+     */
+    private static String extractJsonField(String json, String key) {
+        if (json == null || key == null) return "";
+        String search = "\"" + key + "\":\"";
+        int start = json.indexOf(search);
+        if (start == -1) return "";
+        start += search.length();
+        int end = json.indexOf("\"", start);
+        if (end == -1) return "";
+        return json.substring(start, end);
+    }
+
+}

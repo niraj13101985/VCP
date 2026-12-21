@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - SLA, Exceptions and Security</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2933}
+header{background:#0033a0;color:#fff;padding:20px 32px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85}
+main{max-width:1150px;margin:0 auto;padding:24px 32px}
+section{background:#fff;border:1px solid #d5dbe3;border-radius:6px;padding:14px 24px;margin-bottom:18px}
+h2{color:#0033a0;border-bottom:2px solid #0033a0;padding-bottom:4px;margin-top:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #d5dbe3;padding:6px 10px;text-align:left;vertical-align:top}th{background:#e8eef9}
+.tag{display:inline-block;border-radius:3px;padding:0 8px;font-size:12px;font-weight:600;color:#fff}
+.hi{background:#c62828}.me{background:#ef6c00}.lo{background:#2e7d32}
+.phase{border-left:6px solid #0033a0;background:#f1f5fc;padding:8px 14px;margin-bottom:8px;border-radius:4px}
+pre{background:#f1f5fc;border:1px solid #d5dbe3;border-radius:4px;padding:10px 14px;font-size:13px;overflow-x:auto}h3{color:#0033a0;font-size:15px;margin:14px 0 6px}ul{line-height:1.6;font-size:14px}</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a class="cur" href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> SLA, Exceptions and Security</span><span><b>Version:</b> 1.0</span><span><b>Status:</b> Implemented, not yet tested in a running system</span><span><b>Date:</b> 2026-12-18</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<header><h1>VCP Supplier Collaboration - SLA Timers, Exceptions Queue and Secrets</h1><p>What was added, how it works, how to configure it, and what is still open. Covers items 3, 7 and 8 of the Smart Supply Chain gap list.</p></header>
+<main>
+
+<section><h2>1. Summary</h2>
+<table>
+<tr><th>Item</th><th>What it does</th><th>Status</th></tr>
+<tr><td>SLA timers with escalation</td><td>Waiting work gets a reminder, then an escalation to leaders and admins, then an entry in the Exceptions queue.</td><td>Implemented</td></tr>
+<tr><td>Exceptions queue</td><td>One screen for failed imports and exports, rejected SDDPs, packages the supplier did not receive, and SLA misses. Each has an owner, a status and a history.</td><td>Implemented</td></tr>
+<tr><td>Secrets out of the file</td><td>The JWT secret comes from an environment variable. A start-up check reports secrets still written in the properties file. Strict mode stops the backend on a weak secret.</td><td>Implemented</td></tr>
+<tr><td>OAuth2 / OIDC sign-in, MFA</td><td>Planned for later (Path To Production, phase 2).</td><td>Not in this change</td></tr>
+<tr><td>Supplier master</td><td>Planned for later. Suppliers are still text values.</td><td>Not in this change</td></tr>
+</table>
+<p><b>Test status.</b> The backend compiles and the frontend builds. Nothing was run against a database, a mail server or SFTP, so the flows below are untested. Test them on a development system first (section 8).</p>
+</section>
+
+<section><h2>2. SLA timers and escalation</h2>
+<p>A scheduled job (<code>ops.SlaService</code>) runs every <code>vcp.sla.check-interval-minutes</code>. For each item that waits for a person it applies two steps, each only once per item.</p>
+<table>
+<tr><th>Step</th><th>When</th><th>Who is told</th></tr>
+<tr><td>Reminder</td><td>The item has waited the reminder hours.</td><td>The person who has to act: the DDP or SDDP owner, or the approver of the task.</td></tr>
+<tr><td>Escalation</td><td>The item has waited the deadline hours.</td><td>Active admins and sysadmins, the leaders who are members of the program, and any address in <code>vcp.sla.escalation-emails</code>. An entry is added to the Exceptions queue.</td></tr>
+</table>
+<h3>What is watched</h3>
+<table>
+<tr><th>Check</th><th>Item waits when</th><th>Waiting time counted from</th><th>Default reminder / deadline (hours)</th><th>Exception category</th></tr>
+<tr><td>DDP approval</td><td>DDP is <b>In Approval</b></td><td>Last update of the DDP</td><td>24 / 48</td><td>SlaApproval</td></tr>
+<tr><td>SDDP review</td><td>SDDP is <b>Pending</b> or <b>In Review</b></td><td>Last update of the SDDP</td><td>24 / 72</td><td>SlaSddpReview</td></tr>
+<tr><td>DDP not sent</td><td>DDP is <b>Released</b>, not yet exchanged</td><td>Last update of the DDP</td><td>24 / 72</td><td>SlaExchange</td></tr>
+<tr><td>No receipt</td><td>DDP is in <b>Exchange</b>, sent to MFTS, supplier has not confirmed receipt</td><td>MFTS send time</td><td>none / 72</td><td>SlaReceipt</td></tr>
+<tr><td>Approval task</td><td>A task of an active route is <b>Pending</b></td><td>Task creation</td><td>24 / 48</td><td>SlaTask</td></tr>
+</table>
+<h3>Rules</h3>
+<ul>
+<li>A value of <code>0</code> switches that timer off. <code>vcp.sla.enabled=false</code> switches the whole job off.</li>
+<li>Marks on the item (<code>SlaRemindedAt</code>, <code>SlaEscalatedAt</code>) keep it to one reminder and one escalation per waiting period.</li>
+<li>When the item moves on (decision made, DDP sent) its open SLA exception closes by itself and the marks are cleared, so a later wait starts a new cycle.</li>
+<li>If a supplier reports a failed receipt, an exception <b>NotReceived</b> (High) is raised straight away, without waiting for the deadline.</li>
+<li>Escalations go to the leaders and admins who can act. If none have an email, the job logs a warning and still records the exception.</li>
+<li>The existing <code>ApprovalReminderCronJob</code> (route due dates) is unchanged. SLA timers add to it and work without a due date.</li>
+</ul>
+<h3>Known limits</h3>
+<ul>
+<li>"Waiting since" for DDP and SDDP uses the last update time. Editing a package restarts its clock. A dedicated "entered state at" time would be more exact.</li>
+<li>The SLA applies the same hours to every program. Per-program hours are not built.</li>
+<li>Working hours and holidays are not considered: hours are plain clock hours.</li>
+</ul>
+</section>
+
+<section><h2>3. Exceptions queue</h2>
+<p>Screen: sidebar <b>Exceptions</b> (visible to leader, admin and sysadmin). It shows the exceptions of the program selected at the top.</p>
+<table>
+<tr><th>Source</th><th>Raised when</th><th>Severity</th><th>Closes by itself when</th></tr>
+<tr><td>SDDP import (cron)</td><td>The SFTP import run exits with an error. Repeated failures raise the retry count of one entry.</td><td>High</td><td>A later run imports a package.</td></tr>
+<tr><td>Export to MFTS</td><td><code>exportToMfts</code> fails at the SFTP step. The DDP stays Released.</td><td>High</td><td>A later export of the same DDP succeeds.</td></tr>
+<tr><td>Supplier did not receive</td><td>The supplier side reports a failed receipt.</td><td>High</td><td>The package is marked received.</td></tr>
+<tr><td>SDDP rejected / failed</td><td>An SDDP is set to <b>Rejected</b> (Medium) or <b>Failed</b> (High) in the review.</td><td>Medium / High</td><td>The SDDP moves to another status.</td></tr>
+<tr><td>SLA categories</td><td>See section 2.</td><td>High</td><td>The item is no longer waiting.</td></tr>
+</table>
+<h3>Working an exception</h3>
+<table>
+<tr><th>Action</th><th>Effect</th></tr>
+<tr><td>Take / Take over</td><td>You become the owner. Status becomes In Progress.</td></tr>
+<tr><td>Resolve</td><td>Closes it. A description of the fix is required (5 characters or more).</td></tr>
+<tr><td>Dismiss</td><td>Closes it as "no action needed". A reason is required.</td></tr>
+<tr><td>Re-open</td><td>Opens a closed exception again.</td></tr>
+<tr><td>History</td><td>Shows who raised, took, resolved, dismissed or escalated it, and when.</td></tr>
+<tr><td>Check SLA now</td><td>Admin and sysadmin. Runs the SLA check at once instead of waiting for the interval.</td></tr>
+</table>
+<p>Filters: Open, Closed, All, and by category. The page refreshes by itself through the live-update topic <code>exceptions</code>.</p>
+<h3>Notes</h3>
+<ul>
+<li>One open exception exists per dedupe key (category plus item), so a repeating problem does not flood the list.</li>
+<li>The SDDP import exception is filed under the program set in <code>vcp.programs.default-import-program</code> (the program that receives cron-imported SDDPs). If that setting is empty or unknown, it is stored without a program and is not shown in any list; the failure is still logged.</li>
+<li>Raising an exception never stops the action that caused it: failures to write the entry are only logged.</li>
+</ul>
+</section>
+
+<section><h2>4. Security: secrets</h2>
+<table>
+<tr><th>Change</th><th>Detail</th></tr>
+<tr><td>JWT secret from the environment</td><td><code>vcp.jwt.secret=${VCP_JWT_SECRET:}</code>. The placeholder text is removed from the file.</td></tr>
+<tr><td>Weak secret handling</td><td>A secret that is empty, shorter than 32 characters, <code>dev-secret</code> or starts with <code>change-this</code> is weak. Not strict: the backend logs a warning and signs tokens with a random key for that run (users sign in again after every restart). Strict: the backend does not start.</td></tr>
+<tr><td>Strict mode</td><td><code>vcp.security.strict</code>, environment variable <code>VCP_SECURITY_STRICT</code>. Default false. Set true in production.</td></tr>
+<tr><td>Start-up secrets check</td><td><code>security.SecretsCheck</code> warns when <code>vcp.threedx.server-urls</code> holds 3DX service secrets, when <code>vcp.plm.mbse.server-urls</code> holds passwords, or when the trust store password is the default <code>changeit</code>. It never prints a value. In strict mode these findings also stop the start-up.</td></tr>
+<tr><td>Check-in key</td><td>Already supported through <code>VCP_CHECKIN_API_KEY</code>. Unchanged.</td></tr>
+</table>
+<h3>How to set the secrets</h3>
+<pre>
+Windows service / command line:
+  setx VCP_JWT_SECRET "&lt;random string, 64 characters or more&gt;" /M
+  setx VCP_SECURITY_STRICT "true" /M
+
+Generate a value (PowerShell):
+  -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 64 | % {[char]$_})
+</pre>
+<p>Restart the backend after setting a variable. Keep the value in the company secret store, and note who may rotate it.</p>
+<h3>Effect to plan for</h3>
+<ul>
+<li>Without <code>VCP_JWT_SECRET</code> every backend restart signs users out. The existing setting <code>vcp.auth.expire-sessions-on-restart</code> already does this, so the behavior is the same until the variable is set.</li>
+<li>With two or more backend instances, each would sign with a different random key. Set the variable before running more than one instance.</li>
+<li>Rotating the secret signs every user out once.</li>
+</ul>
+</section>
+
+<section><h2>5. Configuration reference</h2>
+<table>
+<tr><th>Key</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>vcp.jwt.secret</code></td><td><code>${VCP_JWT_SECRET:}</code></td><td>JWT signing secret from the environment.</td></tr>
+<tr><td><code>vcp.security.strict</code></td><td>false</td><td>Stop start-up on a weak JWT secret or a secret written in the file.</td></tr>
+<tr><td><code>vcp.sla.enabled</code></td><td>true</td><td>Switch the SLA job on or off.</td></tr>
+<tr><td><code>vcp.sla.check-interval-minutes</code></td><td>15</td><td>How often the job checks.</td></tr>
+<tr><td><code>vcp.sla.approval-reminder-hours</code> / <code>-deadline-hours</code></td><td>24 / 48</td><td>DDP In Approval.</td></tr>
+<tr><td><code>vcp.sla.sddp-review-reminder-hours</code> / <code>-deadline-hours</code></td><td>24 / 72</td><td>SDDP Pending / In Review.</td></tr>
+<tr><td><code>vcp.sla.exchange-reminder-hours</code> / <code>-deadline-hours</code></td><td>24 / 72</td><td>DDP Released, not sent.</td></tr>
+<tr><td><code>vcp.sla.receipt-deadline-hours</code></td><td>72</td><td>DDP sent, no receipt.</td></tr>
+<tr><td><code>vcp.sla.task-reminder-hours</code> / <code>-deadline-hours</code></td><td>24 / 48</td><td>Pending approval task.</td></tr>
+<tr><td><code>vcp.sla.escalation-emails</code></td><td>empty</td><td>Extra escalation recipients, comma-separated.</td></tr>
+</table>
+</section>
+
+<section><h2>6. Design</h2>
+<h3>New and changed classes (backend)</h3>
+<table>
+<tr><th>Class</th><th>Role</th></tr>
+<tr><td><code>ops.OpsExceptionService</code></td><td>Raise (with de-duplication), auto-resolve, list, summary, assign, resolve, dismiss, re-open, history, escalation recipients, live event publishing.</td></tr>
+<tr><td><code>ops.SlaService</code></td><td>Scheduled SLA checks, reminders, escalations.</td></tr>
+<tr><td><code>ops.OpsExceptionController</code></td><td>REST API under <code>/api/local-auth/ops</code>.</td></tr>
+<tr><td><code>security.SecretsCheck</code></td><td>Start-up secrets check.</td></tr>
+<tr><td><code>security.JwtService</code> (changed)</td><td>Weak-secret handling and strict mode.</td></tr>
+<tr><td><code>PackageService</code> (changed)</td><td>Raises <code>ExportFailed</code> when the SFTP step fails; closes it after a successful export.</td></tr>
+<tr><td><code>SupplierService</code> (changed)</td><td>Raises <code>SddpRejected</code> for a Rejected or Failed SDDP; closes it on any other status.</td></tr>
+<tr><td><code>cron.SddpInboundCronJob</code> (changed)</td><td>Raises <code>SddpImportFailed</code> on an error run; closes it on a successful import.</td></tr>
+<tr><td><code>EmailService</code>, <code>EmailTemplates</code> (changed)</td><td>SLA reminder and escalation emails in the standard layout.</td></tr>
+<tr><td><code>SchemaMigrator</code>, <code>VcpProperties</code> (changed)</td><td>New tables and columns; <code>vcp.sla.*</code> and <code>vcp.security.*</code> settings.</td></tr>
+</table>
+<h3>Database (added at start-up by SchemaMigrator, no manual script)</h3>
+<table>
+<tr><th>Object</th><th>Content</th></tr>
+<tr><td><code>OpsExceptions</code></td><td>One row per exception: program, category, severity, status, item reference, title, detail, dedupe key, owner, escalated flag and time, retry count, resolution, resolved by and time.</td></tr>
+<tr><td><code>OpsExceptionHistory</code></td><td>One row per action on an exception.</td></tr>
+<tr><td><code>Packages</code>, <code>SupplierPackages</code>, <code>ApprovalTasks</code></td><td>New columns <code>SlaRemindedAt</code> and <code>SlaEscalatedAt</code>.</td></tr>
+</table>
+<p>The schema export <code>db/jbdta_vcp_schema.sql</code> and the DB Schema document were not regenerated. They show these objects after the next export.</p>
+<h3>REST API (<code>/api/local-auth/ops</code>, bearer token and <code>X-Program-Id</code>)</h3>
+<table>
+<tr><th>Method and path</th><th>Who</th><th>Purpose</th></tr>
+<tr><td>GET <code>/exceptions?status=Open|Closed|All&amp;category=</code></td><td>leader, admin, sysadmin</td><td>List.</td></tr>
+<tr><td>GET <code>/exceptions/summary</code></td><td>leader, admin, sysadmin</td><td>Counts.</td></tr>
+<tr><td>GET <code>/exceptions/{id}/history</code></td><td>leader, admin, sysadmin</td><td>History.</td></tr>
+<tr><td>PUT <code>/exceptions/{id}/assign</code></td><td>leader, admin, sysadmin</td><td>Take or assign.</td></tr>
+<tr><td>PUT <code>/exceptions/{id}/resolve</code></td><td>leader, admin, sysadmin</td><td>Resolve with text.</td></tr>
+<tr><td>PUT <code>/exceptions/{id}/dismiss</code></td><td>leader, admin, sysadmin</td><td>Dismiss with reason.</td></tr>
+<tr><td>PUT <code>/exceptions/{id}/reopen</code></td><td>leader, admin, sysadmin</td><td>Re-open.</td></tr>
+<tr><td>POST <code>/sla/check</code></td><td>admin, sysadmin</td><td>Run the SLA check now.</td></tr>
+</table>
+<p>Access is checked in the controller by role, not through the RBAC permission table. A permission key for this screen is not yet in the RBAC screen (open item 6).</p>
+<h3>Frontend</h3>
+<ul>
+<li><code>ExceptionsView.vue</code>: the screen. Registered in <code>DashboardLayout.vue</code> and <code>AppSidebar.vue</code>.</li>
+</ul>
+</section>
+
+<section><h2>7. Rules checked in code</h2>
+<ul>
+<li>Resolve and Dismiss need text of 5 characters or more.</li>
+<li>Resolve, Dismiss and Take work only on an open exception (Open or In Progress); a closed one answers 409.</li>
+<li>An exception from another program answers 404.</li>
+<li>SLA email failures are caught and logged; they never stop the job or the action that triggered it.</li>
+</ul>
+</section>
+
+<section><h2>8. How to test</h2>
+<table>
+<tr><th>#</th><th>Test</th><th>Expected</th></tr>
+<tr><td>1</td><td>Start the backend without <code>VCP_JWT_SECRET</code>.</td><td>Warning "random signing key" in the log; the application runs.</td></tr>
+<tr><td>2</td><td>Set <code>VCP_SECURITY_STRICT=true</code> without a secret and start.</td><td>The backend does not start and names the missing secret.</td></tr>
+<tr><td>3</td><td>Set both variables (secret of 64 characters) and start.</td><td>Starts; sign in works; tokens survive a restart only if sessions are not expired on restart.</td></tr>
+<tr><td>4</td><td>Set <code>vcp.sla.approval-deadline-hours=1</code>, reminder 0, check interval 1. Put a DDP In Approval and wait, or click <b>Check SLA now</b> after backdating <code>UpdatedAt</code> in a test database.</td><td>An escalation email to leaders and admins and an <b>SLA: approval</b> exception.</td></tr>
+<tr><td>5</td><td>Promote or decide the DDP.</td><td>The exception closes by itself within one check.</td></tr>
+<tr><td>6</td><td>Make the MFTS SFTP step fail on a DDP in Released.</td><td>The export reports failure and an <b>Export to MFTS failed</b> exception appears. A later successful export closes it.</td></tr>
+<tr><td>7</td><td>Set an SDDP to Rejected, then to In Review.</td><td>Exception opens, then closes.</td></tr>
+<tr><td>8</td><td>Open the Exceptions screen as a viewer or creator.</td><td>No menu entry; the API answers 403.</td></tr>
+<tr><td>9</td><td>Take, resolve, dismiss and re-open an exception; open History.</td><td>Each step is listed with who and when.</td></tr>
+</table>
+</section>
+
+<section><h2>9. Open items</h2>
+<table>
+<tr><th>#</th><th>Item</th><th>Why it matters</th></tr>
+<tr><td>1</td><td>Test in a running system (database, SMTP, SFTP).</td><td>Nothing here was run end to end.</td></tr>
+<tr><td>2</td><td>Set <code>VCP_JWT_SECRET</code> and <code>VCP_SECURITY_STRICT=true</code> in production and agree who rotates the secret.</td><td>Closes the placeholder secret risk (PR-10) for the JWT. Other secrets still need a secret store.</td></tr>
+<tr><td>3</td><td>Move 3DX and MBSE secrets, the SFTP key and the database credentials to a secret store. The start-up check only reports them.</td><td>PR-10, PR-13.</td></tr>
+<tr><td>4</td><td>Set <code>vcp.programs.default-import-program</code> in every environment.</td><td>The SDDP import failure is only visible in that program's Exceptions list.</td></tr>
+<tr><td>5</td><td>Exact "entered state at" time for DDP and SDDP.</td><td>The SLA clock currently restarts when the package is edited.</td></tr>
+<tr><td>6</td><td>RBAC permission keys for the Exceptions screen and per-program SLA hours.</td><td>Access is role-based in code; hours are global.</td></tr>
+<tr><td>7</td><td>OAuth2 / OIDC sign-in and MFA.</td><td>Planned later (Path To Production, phase 2).</td></tr>
+<tr><td>8</td><td>Supplier master, scorecards, prediction.</td><td>Planned later. SLA and exception data are the input for the scorecards.</td></tr>
+<tr><td>9</td><td>Regenerate the DB schema export and the draw.io diagrams.</td><td>They do not show the new tables yet.</td></tr>
+</table>
+</section>
+
+</main></body></html>

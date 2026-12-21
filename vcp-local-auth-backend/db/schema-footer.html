@@ -1,0 +1,49 @@
+</main></div>
+<script>
+// Fit a diagram to the page width (true) or show it at its natural size with sideways scroll (false)
+function erFit(id, fit) {
+  var box = document.getElementById(id);
+  if (!box) return;
+  var svg = box.querySelector("svg");
+  if (!svg) return;
+  if (fit) {
+    svg.style.width = "100%";
+    svg.style.maxWidth = "100%";
+    svg.style.height = "auto";
+    box.classList.remove("full");
+  } else {
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    svg.style.width = vb && vb.width ? vb.width + "px" : "";
+    svg.style.maxWidth = "none";
+    svg.style.height = vb && vb.height ? vb.height + "px" : "";
+    box.classList.add("full");
+  }
+}
+function greyExternal() {
+  // Tables from other areas are listed in a "%% external:" comment in each diagram source
+  document.querySelectorAll(".er").forEach(function (box) {
+    var src = box.getAttribute("data-external") || "";
+    if (!src) return;
+    var names = src.split(",").map(function (s) { return s.trim(); });
+    box.querySelectorAll("g.entity, g[id^='entity-']").forEach(function (g) {
+      var label = (g.querySelector("text, .label") || {}).textContent || "";
+      names.forEach(function (n) {
+        if (label.trim() === n) g.classList.add("ext");
+      });
+    });
+  });
+}
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: "default", er: { useMaxWidth: true }, maxTextSize: 200000 });
+  mermaid.run({ querySelector: ".mermaid" }).then(function () {
+    document.querySelectorAll(".er").forEach(function (b) { erFit(b.id, true); });
+    greyExternal();
+  });
+}
+function filt(v) {
+  v = v.toLowerCase();
+  document.querySelectorAll("[data-t]").forEach(function (e) {
+    e.style.display = (!v || e.dataset.t.indexOf(v) >= 0) ? "" : "none";
+  });
+}
+</script></body></html>

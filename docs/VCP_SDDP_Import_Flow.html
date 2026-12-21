@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - SDDP Import Flow</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#eef3fa;color:#1f2933}
+h1{text-align:center;color:#0b4f9c;font-size:28px;margin:22px 0 4px}
+.sub{text-align:center;color:#52606d;margin-bottom:16px}
+.panel{max-width:1400px;margin:0 auto 22px;background:#fff;border:1px solid #cfd8e6;border-radius:14px;padding:16px 22px}
+.panel h2{margin:0 0 12px;color:#0b4f9c;font-size:19px;border-bottom:2px solid #dbe6f5;padding-bottom:6px}
+.flow{display:flex;align-items:stretch;flex-wrap:wrap;gap:0}
+.step{flex:1 1 130px;min-width:120px;max-width:210px;border-radius:12px;padding:10px 8px;text-align:center;color:#fff;font-size:12.5px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.step b{display:block;font-size:14px;margin-bottom:3px}
+.step i{display:block;font-style:normal;font-size:11px;opacity:.92;margin-top:3px}
+.ar{align-self:center;font-size:24px;color:#6b7c93;padding:0 5px}
+.ok{background:#4caf50}.bad{background:#f44336}.pend{background:#ffc107;color:#3a2e00}
+.db{background:#4527a0}.sys{background:#1565c0}.ext{background:#00796b}.usr{background:#ef6c00}.fs{background:#6d4c41}.cron{background:#f9a825;color:#3a2e00}
+.teal{background:#00897b}.info{background:#0288d1}.grey{background:#78909c}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.note{flex:1 1 300px;border-radius:10px;padding:10px 14px;font-size:13px;border:1px solid}
+.n1{background:#fff8e1;border-color:#f9a825}.n2{background:#e8f5e9;border-color:#66bb6a}.n3{background:#ffebee;border-color:#e57373}.n4{background:#e3f2fd;border-color:#64b5f6}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}th,td{border:1px solid #d5dbe3;padding:5px 9px;text-align:left;vertical-align:top}th{background:#e8eef9}
+code{background:#eef1f6;padding:1px 4px;border-radius:3px}
+.lane{display:flex;gap:8px;margin-bottom:6px;align-items:stretch}
+.lane .lb{width:130px;flex:none;border-radius:8px;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px}
+.lane .cells{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f6f9fd;border:1px dashed #b8c7dd;border-radius:8px;padding:6px}
+.cell{background:#fff;border:2px solid;border-radius:8px;padding:5px 9px;font-size:12.5px;flex:1 1 150px;max-width:260px}
+.lane.u .cell{border-color:#ef6c00}.lane.s .cell{border-color:#1565c0}.lane.d .cell{border-color:#4527a0}.lane.f .cell{border-color:#6d4c41}.lane.x .cell{border-color:#00796b}.lane.c .cell{border-color:#f9a825}
+.cell .no{display:inline-block;background:#0b4f9c;color:#fff;border-radius:50%;width:19px;height:19px;text-align:center;line-height:19px;font-size:11px;margin-right:5px;font-weight:700}
+</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a class="cur" href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> SDDP Import Flow</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<h1>The SDDP Import Journey: From Supplier SFTP to Reviewed Package</h1>
+<div class="sub">Scheduled cron job downloads supplier ZIP files over SFTP, creates SDDP packages and notifies reviewers (SddpInboundCronJob, VCP_SDDPImportProcessor, SupplierService)</div>
+
+<div class="panel" style="padding:8px 8px 4px"><svg viewBox="0 0 1000 500" width="100%" style="display:block;max-width:1300px;margin:0 auto" font-family="Segoe UI,Arial,sans-serif">
+<defs>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f2ff"/><stop offset="1" stop-color="#a9cdf5"/></linearGradient>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8aa4c8"/></marker>
+</defs>
+<rect width="1000" height="500" fill="#fff"/>
+<rect x="470" y="55" width="525" height="440" rx="26" fill="#e8f1fb"/>
+<text x="235" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#222">Supplier and Scheduler</text>
+<text x="732" y="44" text-anchor="middle" font-size="19" font-weight="700" fill="#222">Import Pipeline and Review Status</text>
+<!-- supplier + sftp -->
+<rect x="25" y="85" width="120" height="82" rx="12" fill="#00796b"/><text x="85" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Supplier</text><text x="85" y="138" text-anchor="middle" font-size="11" fill="#fff">drops ZIP package</text><text x="85" y="152" text-anchor="middle" font-size="11" fill="#fff">(manifest XML + sources)</text>
+<rect x="190" y="85" width="120" height="82" rx="12" fill="#37474f"/><text x="250" y="116" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">SFTP server</text><text x="250" y="134" text-anchor="middle" font-size="11" fill="#fff">/Boeing_Inbound</text><text x="250" y="148" text-anchor="middle" font-size="11" fill="#cfd8dc">key: jbdtasvc_dev001.pem</text>
+<g stroke="#8aa4c8" stroke-width="2.5" marker-end="url(#ah)"><line x1="145" y1="126" x2="188" y2="126"/></g>
+<!-- cron -->
+<rect x="25" y="215" width="285" height="95" rx="14" fill="#f9a825"/><text x="167" y="243" text-anchor="middle" font-size="15" font-weight="700" fill="#3a2e00">SddpInboundCronJob</text>
+<text x="167" y="262" text-anchor="middle" font-size="11.5" fill="#3a2e00">runs every 60 s (vcp.sddp.interval-ms)</text>
+<text x="167" y="278" text-anchor="middle" font-size="11.5" fill="#3a2e00">javac + java: jbdtasvc_SFTP_DDP_Import_File_Transfer,</text>
+<text x="167" y="293" text-anchor="middle" font-size="11.5" fill="#3a2e00">VCP_SDDPImportProcessor, BOE_SDDPCreationEmailSender</text>
+<g stroke="#8aa4c8" stroke-width="2.5" marker-end="url(#ah)" fill="none"><path d="M250,167 V213"/></g>
+<text x="262" y="195" font-size="10.5" fill="#33415c">1 download</text>
+<!-- local folders -->
+<rect x="25" y="350" width="130" height="62" rx="10" fill="#6d4c41"/><text x="90" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">localInbondFolder</text><text x="90" y="394" text-anchor="middle" font-size="11" fill="#fff">downloaded ZIPs</text>
+<rect x="180" y="350" width="130" height="62" rx="10" fill="#6d4c41"/><text x="245" y="376" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">logsImport</text><text x="245" y="394" text-anchor="middle" font-size="11" fill="#fff">run log (empty = deleted)</text>
+<g stroke="#8aa4c8" stroke-width="2.5" marker-end="url(#ah)" fill="none"><path d="M90,310 V348"/><path d="M245,310 V348"/></g>
+<text x="40" y="440" font-size="11" fill="#222">Remote folders: /Boeing_Inbound, _Staging, _Archive, _Failed</text>
+<!-- pipeline -->
+<path d="M500,200 H975" fill="none" stroke="url(#pg)" stroke-width="34" stroke-linecap="round"/>
+<path d="M515,200 V120 Q515,98 537,98 H940 Q962,98 962,120 V200" fill="none" stroke="url(#pg)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="640" y="82" width="200" height="32" rx="16" fill="#1d6fe0"/><text x="740" y="103" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">SDDP Import Pipeline</text>
+<g font-size="12" font-weight="700" text-anchor="middle" fill="#1b3a6b">
+<text x="568" y="150">DOWNLOADED</text><text x="568" y="164">FROM SFTP</text>
+<text x="690" y="150">MANIFEST</text><text x="690" y="164">PARSED</text>
+<text x="812" y="150">SDDP</text><text x="812" y="164">CREATED</text>
+<text x="934" y="150">EMAIL</text><text x="934" y="164">SENT</text></g>
+<g fill="#4caf50" stroke="#fff" stroke-width="3"><circle cx="568" cy="200" r="24"/><circle cx="690" cy="200" r="24"/><circle cx="812" cy="200" r="24"/><circle cx="934" cy="200" r="24"/></g>
+<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M557,201 L565,209 L580,191"/><path d="M679,201 L687,209 L702,191"/><path d="M801,201 L809,209 L824,191"/><path d="M923,201 L931,209 L946,191"/></g>
+<!-- failed branch -->
+<path d="M690,222 Q700,285 745,285" fill="none" stroke="url(#pg)" stroke-width="20" stroke-linecap="round"/>
+<circle cx="775" cy="285" r="24" fill="#f44336" stroke="#fff" stroke-width="3"/><g stroke="#fff" stroke-width="6" stroke-linecap="round"><line x1="766" y1="276" x2="784" y2="294"/><line x1="784" y1="276" x2="766" y2="294"/></g>
+<text x="812" y="281" font-size="12" font-weight="700" fill="#b71c1c">ERROR</text><text x="812" y="295" font-size="10.5" fill="#222">file moved to /Boeing_Inbound_Failed</text>
+<!-- review status chips -->
+<text x="490" y="345" font-size="14" font-weight="700" fill="#222">Review status (SupplierPackages.ImportStatus)</text>
+<g font-size="12" font-weight="700" text-anchor="middle" fill="#fff">
+<rect x="490" y="358" width="100" height="40" rx="10" fill="#ffc107"/><text x="540" y="383" fill="#3a2e00">Pending</text>
+<rect x="602" y="358" width="100" height="40" rx="10" fill="#0288d1"/><text x="652" y="383">In Review</text>
+<rect x="714" y="358" width="120" height="40" rx="10" fill="#00897b"/><text x="774" y="383">Ready For Import</text>
+<rect x="846" y="358" width="100" height="40" rx="10" fill="#4caf50"/><text x="896" y="383">Imported</text>
+<rect x="602" y="412" width="100" height="40" rx="10" fill="#f44336"/><text x="652" y="437">Rejected</text>
+<rect x="714" y="412" width="100" height="40" rx="10" fill="#f44336"/><text x="764" y="437">Failed</text></g>
+<g stroke="#8aa4c8" stroke-width="2.2" marker-end="url(#ah)" fill="none"><path d="M590,378 H600"/><path d="M702,378 H712"/><path d="M834,378 H844"/><path d="M652,398 V410"/><path d="M764,398 V410"/></g>
+<!-- legend -->
+<rect x="840" y="410" width="145" height="75" rx="10" fill="#fff" stroke="#c5d3e6"/>
+<circle cx="856" cy="428" r="7" fill="#4caf50"/><text x="870" y="432" font-size="11">Success / Imported</text>
+<circle cx="856" cy="448" r="7" fill="#f44336"/><text x="870" y="452" font-size="11">Failed / Rejected</text>
+<circle cx="856" cy="468" r="7" fill="#ffc107"/><text x="870" y="472" font-size="11">Pending / In progress</text>
+</svg>
+<div style="text-align:center;font-size:12px;color:#52606d;padding:2px 0 8px">Overview of the scheduled import. Steps and database changes are detailed below.</div></div>
+
+<div class="panel"><h2>1. Inbound pipeline, step by step</h2>
+<div class="lane c"><div class="lb cron">Cron job</div><div class="cells">
+ <div class="cell"><span class="no">1</span><code>SddpInboundCronJob</code> starts every 60 s (fixed delay) if the job is enabled in CronJobManager</div>
+ <div class="cell"><span class="no">2</span>Checks the cron source path and the main source file exist; creates the inbound and log folders</div>
+ <div class="cell"><span class="no">3</span>Compiles and runs the Java source files with <code>-D</code> properties (SFTP key, inbound path, remote folders, backend URL), 3 minute timeout</div></div></div>
+<div class="lane x"><div class="lb ext">SFTP</div><div class="cells">
+ <div class="cell"><span class="no">4</span>Connects with the private key and lists ZIP files in <code>/Boeing_Inbound</code></div>
+ <div class="cell"><span class="no">5</span>Downloads each ZIP to the local inbound folder using the <code>/Boeing_Inbound_Staging</code> folder during transfer</div>
+ <div class="cell"><span class="no">9</span>Moves the remote file to <code>/Boeing_Inbound_Archive</code> on success or <code>/Boeing_Inbound_Failed</code> on error</div></div></div>
+<div class="lane s"><div class="lb sys">Import processor</div><div class="cells">
+ <div class="cell"><span class="no">6</span>Opens the ZIP: manifest XML files at the root, source files under <code>sources/</code></div>
+ <div class="cell"><span class="no">7</span>Reads ConsumingApplication, Sender (Org_ prefix removed) and Project from each manifest; flags manifests without ConsumingApplication</div>
+ <div class="cell"><span class="no">8</span>Calls the backend (<code>cronCreate</code>) to create the SDDP and upload the ZIP; sends the creation email through BOE_SDDPCreationEmailSender</div></div></div>
+<div class="lane d"><div class="lb db">SQL Server</div><div class="cells">
+ <div class="cell">SupplierPackages row named <code>SDDP-#########</code> (identity based)</div>
+ <div class="cell">ProgramId set from <code>programCode</code> in the request, else <code>vcp.programs.default-import-program</code></div>
+ <div class="cell">SupplierPackageFiles (ZIP file), SupplierPackageHistory entry CREATED by "SDDP Cron Job"</div></div></div>
+<div class="lane f"><div class="lb fs">Logs</div><div class="cells">
+ <div class="cell"><span class="no">10</span><code>logsImport\sddp_import_&lt;time&gt;.log</code> is kept when an SDDP was created, an error occurred or the run completed. Runs with no new files and no ZIP files delete their log.</div>
+ <div class="cell"><span class="no">11</span>The backend publishes a live-update event, so the Supplier Inbox refreshes without a reload</div></div></div>
+<div class="row">
+<div class="note n2"><b>Success:</b> output contains "[SDDP] SDDP created" and the backend logs "Package(s) imported from SFTP".</div>
+<div class="note n3"><b>Failure:</b> a non-zero exit code is logged as a warning and the log file is kept for review.</div>
+<div class="note n4"><b>No files:</b> output with "No new files downloaded" is treated as an empty run and the log is deleted.</div></div></div>
+
+<div class="panel"><h2>2. After import: review in the Supplier Inbox</h2>
+<div class="flow">
+ <div class="step pend"><b>PENDING</b>New SDDP from the cron job<i>no creator, visible to reviewers in the program</i></div><div class="ar">&#10140;</div>
+ <div class="step info"><b>IN REVIEW</b>Opening files starts review<i>cannot be deleted</i></div><div class="ar">&#10140;</div>
+ <div class="step teal"><b>READY FOR IMPORT</b>Reviewer accepts<i>cannot be deleted; import menu available</i></div><div class="ar">&#10140;</div>
+ <div class="step ok"><b>IMPORTED</b>Import completed<i>history logged</i></div>
+</div>
+<div class="flow" style="margin-top:12px">
+ <div class="step bad" style="max-width:330px"><b>REJECTED</b>Reviewer rejects with a comment (RejectionComment)</div><div class="ar"></div>
+ <div class="step bad" style="max-width:330px"><b>FAILED</b>Import to 3DX failed; shown in the Failed tab</div></div>
+<div class="row"><div class="note n1"><b>Delete rule:</b> a package in In Review or Ready For Import cannot be deleted. Status changes go through <code>PUT /supplier-packages/{id}</code> and are recorded in SupplierPackageHistory.</div>
+<div class="note n4"><b>Manual upload:</b> users can also create an SDDP from a ZIP in the Supplier Inbox. The backend parses the manifest (parse-zip), numbers the package and stores the ZIP exactly as the cron path does.</div></div></div>
+
+<div class="panel"><h2>3. Configuration used by the job</h2><table>
+<tr><th>Property</th><th>Value in application.properties</th><th>Purpose</th></tr>
+<tr><td><code>vcp.sddp.interval-ms</code></td><td>60000</td><td>Run frequency</td></tr>
+<tr><td><code>vcp.sddp.cron-job-path</code></td><td>.../READ_INBOND_SDDP_CRON_JOB</td><td>Java sources that are compiled and run</td></tr>
+<tr><td><code>vcp.sddp.inbound-path</code></td><td>.../localInbondFolder</td><td>Local folder for downloaded ZIPs</td></tr>
+<tr><td><code>vcp.sddp.log-path</code></td><td>.../logsImport</td><td>Per-run log files</td></tr>
+<tr><td><code>vcp.sddp.sftp.remote-dir*</code></td><td>/Boeing_Inbound, _Staging, _Archive, _Failed</td><td>Remote folders</td></tr>
+<tr><td><code>vcp.sddp.sftp.key-path</code></td><td>JAR_FILE/jbdtasvc_dev001.pem</td><td>SFTP private key</td></tr>
+<tr><td><code>vcp.programs.default-import-program</code></td><td>(set per environment)</td><td>Program for SDDPs without a program code</td></tr>
+<tr><td><code>vcp.cron.lib-path</code></td><td>.../lib</td><td>Class path for compile and run</td></tr>
+</table></div>
+
+<div class="panel"><h2>4. DDP Export versus SDDP Import</h2><table>
+<tr><th>Item</th><th>DDP Export</th><th>SDDP Import</th></tr>
+<tr><td>Direction</td><td>VCP to supplier through MFTS</td><td>Supplier to VCP through SFTP</td></tr>
+<tr><td>Trigger</td><td>User clicks Export to MFTS (Released package)</td><td>Cron job every 60 s</td></tr>
+<tr><td>Package number</td><td>DDP-#########</td><td>SDDP-#########</td></tr>
+<tr><td>Main table</td><td>Packages, PackageExchangeStatus</td><td>SupplierPackages, SupplierPackageFiles</td></tr>
+<tr><td>Status values</td><td>Draft to Exchange, Obsolete</td><td>Pending, In Review, Ready For Import, Imported, Rejected, Failed</td></tr>
+<tr><td>Log</td><td>logsExport</td><td>logsImport</td></tr>
+</table></div>
+<!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>

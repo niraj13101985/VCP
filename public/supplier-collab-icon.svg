@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="g" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0bbcef"/>
+      <stop offset="1" stop-color="#4466b4"/>
+    </linearGradient>
+    <!-- one partner: badge with a person in a suit -->
+    <g id="person">
+      <circle r="10" fill="url(#g)"/>
+      <g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="-3" y="-7.2" width="6" height="7.6" rx="3"/>
+        <path d="M-6.6 7.6v-3.4c0-1.6 1-2.6 2.6-3l3-.8 1 1.6 1-1.6 3 .8c1.6.4 2.6 1.4 2.6 3v3.4"/>
+        <path d="M0 2v6"/>
+        <path d="M2.4 4.6h2.2"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- dotted ring linking the partners -->
+  <circle cx="32" cy="34" r="22" fill="none" stroke="url(#g)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 4.2"/>
+
+  <!-- central gear -->
+  <g transform="translate(32 34)" fill="url(#g)">
+    <g id="tooth"><rect x="-2.3" y="-11" width="4.6" height="5" rx="0.8"/></g>
+    <use href="#tooth" transform="rotate(45)"/>
+    <use href="#tooth" transform="rotate(90)"/>
+    <use href="#tooth" transform="rotate(135)"/>
+    <use href="#tooth" transform="rotate(180)"/>
+    <use href="#tooth" transform="rotate(225)"/>
+    <use href="#tooth" transform="rotate(270)"/>
+    <use href="#tooth" transform="rotate(315)"/>
+    <circle r="7.6"/>
+    <circle r="3.2" fill="#fff"/>
+  </g>
+
+  <!-- partners (white gap ring separates them from the dotted line) -->
+  <g stroke="#fff" stroke-width="2">
+    <circle cx="32" cy="11" r="11" fill="#fff"/>
+    <circle cx="11.5" cy="46" r="11" fill="#fff"/>
+    <circle cx="52.5" cy="46" r="11" fill="#fff"/>
+  </g>
+  <use href="#person" x="32" y="11"/>
+  <use href="#person" x="11.5" y="46"/>
+  <use href="#person" x="52.5" y="46"/>
+</svg>

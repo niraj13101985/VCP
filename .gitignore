@@ -1,0 +1,75 @@
+# ---------------------------------------------------------------------------
+# VCP Supplier Collaboration - files that must never be committed
+# ---------------------------------------------------------------------------
+
+# Secrets: environment keys, passwords, private keys, certificates
+*.pem
+*.key
+*.pub
+*.p12
+*.pfx
+*.jks
+*.cer
+*.crt
+*.der
+*.keystore
+*.truststore
+id_rsa*
+jbdtasvc_dev*
+http_input.in.properties
+ssl.properties
+vcp-local-auth-backend/certs/
+*.env
+.env*
+application-local.properties
+application-*.local.properties
+# Real application.properties stays local; the committed template is application.properties.example
+vcp-local-auth-backend/src/main/resources/application.properties
+# Cron job sources that still hold credentials (committed as *.example templates)
+READ_MFTS_EMAILS_CRON_JOB/jbdtasvc_MFTS_Imap_EmailProcessor.java
+MFTS_CRON_JOB/jbdtasvc_SFTP_DDP_File_Transfer.java
+*.bak-https
+
+# Binaries: JAR files and compiled classes (get them from the shared drive / build)
+*.jar
+*.war
+*.ear
+*.class
+
+# Dependencies and build output
+node_modules/
+dist/
+vcp-local-auth-backend/build/
+vcp-local-auth-backend/bin/
+vcp-local-auth-backend/.gradle/
+.gradle/
+%TEMP%/
+
+# Third-party / server copies (not source of this project)
+webapps/
+javaserver_26X_OOTB/
+
+# Runtime data and logs
+StorePath/
+logsImport/
+logsExport/
+logsMFTSEmails/
+localInbondFolder/
+localOutbondFolder/
+CameoData/
+*.log
+
+# Editor and OS files
+.vscode/
+.settings/
+.project
+.classpath
+*.iml
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local document bundles and old backups
+docs/*.zip
+*.old
+*.bak

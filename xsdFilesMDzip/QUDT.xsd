@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--XML schema representing QUDT elements and attributes used in prostep ivip Digital Data Package schemas.-->
+<!--This schema exists because qudt.org does not provide an XML schema for QUDT-->
+<xs:schema xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="http://qudt.org/schema/qudt/" targetNamespace="http://qudt.org/schema/qudt/">
+	<xs:import schemaLocation="RDF.xsd" namespace="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>
+	<xs:complexType name="QuantityValue">
+		<xs:sequence>
+			<xs:element name="numericValue" type="numericValue"/>
+			<xs:element name="unit" type="unit"/>
+			<xs:element name="quantityKind" type="quantityKind"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:simpleType name="numericValue">
+		<xs:restriction base="xs:double"/>
+	</xs:simpleType>
+	<xs:complexType name="unit">
+		<xs:attribute ref="rdf:resource"/>
+	</xs:complexType>
+	<xs:complexType name="quantityKind">
+		<xs:attribute ref="rdf:resource"/>
+	</xs:complexType>
+</xs:schema>

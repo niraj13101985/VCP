@@ -1,0 +1,258 @@
+// TEMPLATE - copy to jbdtasvc_SFTP_DDP_File_Transfer.java. SFTP host, user and key come from -D properties.
+// The real file is git-ignored.
+import com.jcraft.jsch.*;
+import java.io.FileInputStream;
+import java.io.File;
+import java.util.List;
+import java.util.ArrayList;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+import java.nio.file.FileSystems;
+import java.nio.file.attribute.UserPrincipal;
+import java.nio.file.attribute.UserPrincipalLookupService;
+
+import java.nio.file.StandardCopyOption;
+import java.io.IOException;
+
+public class jbdtasvc_SFTP_DDP_File_Transfer {
+	
+	public static final String INPUT_FILE_NAME = "http_input.in.properties";
+
+    // Optional: enable JSch internal logging (uncomment to help debug)
+    static {
+        JSch.setLogger(new com.jcraft.jsch.Logger() {
+            @Override public boolean isEnabled(int level) { return true; }
+            @Override public void log(int level, String message) { System.err.println("JSch: " + message); }
+        });
+    }
+
+    public static void uploadFile(String host, int port, String user, String privateKeyPath,
+                                  String localFilePath, String remoteDirectory, String remoteFileName, String strDDPName,String localOutbondFolder) {
+        Session session = null;
+        ChannelSftp channelSftp = null;
+        Path sourcePath = null;
+        Path archivePath = null;
+        Path failedPath = null;
+		String strMFTSEmailInfo = "";
+		boolean isSuccess = false;
+		String[] argsForNextJavaCallSuccess = {INPUT_FILE_NAME, "success",strDDPName,remoteFileName,strMFTSEmailInfo,"",""};
+        String[] argsForNextJavaCallFailed = {INPUT_FILE_NAME, "failed",strDDPName,remoteFileName,strMFTSEmailInfo,"",""};
+        try {
+        	
+            JSch jsch = new JSch();
+            if (privateKeyPath != null && !privateKeyPath.isEmpty()) {
+                File keyFile = new File(privateKeyPath);
+                if (!keyFile.exists()) {
+                    throw new JSchException("Private key file not found: " + privateKeyPath);
+                }
+                System.out.println("Loading private key from: " + privateKeyPath + " (size: " + keyFile.length() + " bytes)");
+                jsch.addIdentity(privateKeyPath);
+                System.out.println("Private key loaded successfully.");
+            }
+
+            session = jsch.getSession(user, host, port);
+
+            // For testing you may set "no". In production set to "yes" and manage known_hosts.
+            java.util.Properties config = new java.util.Properties();
+            config.put("StrictHostKeyChecking", "no");
+            // Fix for JSch 2.x: Enable broader algorithm support for older SFTP servers
+            config.put("kex", "diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha256");
+            config.put("server_host_key", "ssh-rsa,rsa-sha2-256,rsa-sha2-512,ecdsa-sha2-nistp256,ssh-ed25519");
+            config.put("PubkeyAcceptedAlgorithms", "ssh-rsa,rsa-sha2-256,rsa-sha2-512");
+            config.put("PreferredAuthentications", "publickey,keyboard-interactive,password");
+            session.setConfig(config);
+
+            // Connect and verify the session connected successfully
+            System.out.println("Connecting to " + host + ":" + port + " as user '" + user + "'...");
+            session.connect(30000); // 30s timeout
+            if (!session.isConnected()) {
+				isSuccess = false;
+                throw new JSchException("Session failed to connect");
+            }
+            System.out.println("Connected to SFTP server. Server banner: " + session.getServerVersion());
+
+            // Open SFTP channel only after successful connect
+            channelSftp = (ChannelSftp) session.openChannel("sftp");
+            channelSftp.connect(10000);
+
+            // Change to the remote directory (throws SftpException if fails)
+            channelSftp.cd(remoteDirectory);
+			
+			sourcePath = Paths.get(localOutbondFolder+"/"+remoteFileName);
+
+            // Validate local file
+            File localFile = new File(localOutbondFolder+"/"+remoteFileName);
+            if (!localFile.exists() || !localFile.isFile()) {
+				try {
+					System.out.println("Filed to move file successfully from " + sourcePath + " to MFTS");
+				} catch (Exception e) {
+					System.err.println("Error moving file to sourcePath : " + e.getMessage());
+				}
+				isSuccess = false;
+                throw new IllegalArgumentException("Local file does not exist or is not a file: " + localOutbondFolder+"/"+remoteFileName);
+            }
+			
+            // Upload file using try-with-resources to ensure stream is closed
+            try (FileInputStream fis = new FileInputStream(localFile)) {
+                channelSftp.put(fis, remoteFileName);
+            }
+
+            System.out.println("File uploaded successfully: " + localFile.getName());
+			
+			try {
+				System.out.println("File moved successfully from " + sourcePath + " to MFTS");
+				isSuccess = true;
+			} catch (Exception e) {
+				System.err.println("Error moving file to sourcePath : " + e.getMessage());
+			}
+
+        } catch (JSchException | SftpException | java.io.IOException e) {
+            System.err.println("Upload failed for file: " + localFilePathSafe(localOutbondFolder+"/"+remoteFileName));
+            System.err.println("Error type: " + e.getClass().getName());
+            System.err.println("Error message: " + e.getMessage());
+            if (e instanceof JSchException) {
+                System.err.println("SFTP Connection Diagnostics:");
+                System.err.println("  Host: " + host + ":" + port);
+                System.err.println("  User: " + user);
+                System.err.println("  Key: " + privateKeyPath);
+                if (e.getMessage() != null && e.getMessage().contains("Algorithm negotiation")) {
+                    System.err.println("  HINT: Server may not support the key exchange algorithms. Check server SSH config.");
+                }
+                if (e.getMessage() != null && e.getMessage().contains("Auth fail")) {
+                    System.err.println("  HINT: Authentication failed. Verify the private key matches the public key registered on the server.");
+                    System.err.println("  HINT: Ensure PEM file starts with '-----BEGIN RSA PRIVATE KEY-----' or '-----BEGIN OPENSSH PRIVATE KEY-----'");
+                }
+                if (e.getMessage() != null && e.getMessage().contains("invalid privatekey")) {
+                    System.err.println("  HINT: Private key format not recognized. Convert with: ssh-keygen -p -m PEM -f " + privateKeyPath);
+                }
+            }
+			isSuccess = false;
+            // Move the local file to failed folder if it still exists (upload did not complete)
+            if (sourcePath != null) {
+                File localFile = new File(localOutbondFolder + "/" + remoteFileName);
+                if (localFile.exists() && localFile.isFile()) {
+                    try {
+                        System.out.println("File not moved from " + sourcePath + " to MFTS");
+                    } catch (Exception ex) {
+                        System.err.println("Error moving file to sourcePath : " + ex.getMessage());
+                    }
+                }
+            }
+            
+            e.printStackTrace();
+        } finally {
+            if (channelSftp != null && channelSftp.isConnected()) {
+                try { channelSftp.exit(); } catch (Exception ignored) {}
+                System.out.println("SFTP Channel exited.");
+            }
+            if (session != null && session.isConnected()) {
+                session.disconnect();
+                System.out.println("SFTP Session disconnected.");
+            }
+        }
+		
+		
+    }
+
+    // Helper to avoid referencing localFilePath in catch if it's out of scope
+    private static String localFilePathSafe(String p) { return p == null ? "" : p; }
+
+    public static List<File> getListOfFilesFromFolder(String sFolderLoc) throws Exception {
+        File inputFolder = new File(sFolderLoc);
+        List<File> lFileList = new ArrayList<>();
+        if (inputFolder.exists() && inputFolder.isDirectory()) {
+            File[] listOfFiles = inputFolder.listFiles();
+            if (listOfFiles != null) {
+                for (File file : listOfFiles) {
+                    if (file.isFile()) {
+                        lFileList.add(file);
+                    }
+                }
+            }
+        }
+        return lFileList;
+    }
+	
+	public static void changeOwner(Path path, String username) throws IOException {
+		// 1. Get the UserPrincipal for the target user
+		UserPrincipalLookupService lookupService = FileSystems.getDefault().getUserPrincipalLookupService();
+		UserPrincipal targetUser = lookupService.lookupPrincipalByName(username);
+
+		// 2. Set the owner
+		Files.setOwner(path, targetUser);
+		System.out.println("Owner changed to: " + username);
+	}
+
+    public static void main(String[] args) {
+        // Update these values for your environment
+        String host = System.getProperty("SFTP_HOST", "sftp.example.com");
+        int port = 22;
+        String user = System.getProperty("SFTP_USER", "");
+        String privateKeyPath = System.getProperty("SFTP_KEY_PATH", ""); // or null to use password auth
+		String localOutbondFolder = System.getProperty("LOCAL_OUTBOUND_PATH", "./localOutbondFolder");
+        //String remoteDirectory = "/Outbox/JAXA";
+		String remoteDirectory = "/Outbox/TEST";
+		String sLogName = null;
+
+        List<File> files;
+        try {
+            files = getListOfFilesFromFolder(localOutbondFolder);
+        } catch (Exception e) {
+            System.err.println("Failed to list files in: " + localOutbondFolder);
+            e.printStackTrace();
+            return;
+        }
+
+        if (files == null || files.isEmpty()) {
+            System.out.println("Folder_Path : " + localOutbondFolder + " , is empty.");
+            return;
+        }
+
+        // Upload each file independently (each file creates its own session/channel)
+        for (File file : files) {
+            String localFilePath = file.getAbsolutePath();
+            String remoteFileName = file.getName();
+			if(remoteFileName.contains("_DDP")){
+				String sFName = remoteFileName;
+				String sAName = remoteFileName;
+				String[] fileNameSplit = sFName.split("_");
+				String strDDPName = fileNameSplit[fileNameSplit.length -1].replace(".zip", "");
+				System.out.println("strDDPName ---> "+ strDDPName); 
+				remoteFileName = remoteFileName.replace("_"+strDDPName,"");
+				System.out.println("remoteFileName 1---> "+ remoteFileName);
+				// Remove special characters not allowed in file names: \ / : * ? " < > |
+				remoteFileName = remoteFileName.replaceAll("[\\\\/:*?\"<>|]", "");
+				System.out.println("remoteFileName (sanitized) ---> "+ remoteFileName);
+				
+				try {
+					Path source = file.toPath();
+					Path target = source.resolveSibling(remoteFileName);
+
+					// 1. Copy the file. 
+					// The NEW file (target) will be owned by the current Java user.
+					Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+					
+					System.out.println("File copied and now owned by Java user: " + remoteFileName);
+
+					// 2. Clean up: Delete the original file you didn't own
+					try {
+						Files.delete(source);
+					} catch (IOException e) {
+						System.err.println("Note: Could not delete original source file, but upload succeeded.");
+					}
+					
+					// 3. Upload the NEW file
+					uploadFile(host, port, user, privateKeyPath, target.toString(), 
+							   remoteDirectory, remoteFileName, strDDPName, localOutbondFolder);
+
+				} catch (IOException e) {
+					System.err.println("Failed to copy file: " + e.getMessage());
+					e.printStackTrace();
+				}
+			}
+				
+        }
+    }
+}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - Architecture Diagram (zones)</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#fff;color:#1f2933}
+h2{margin:18px 24px 6px;color:#0033a0;font-size:18px}
+.wrap{overflow:auto;padding:4px 16px 8px}
+svg{display:block;margin:0 auto;border:1px solid #e3e6ec;background:#fff}
+text{font-family:Segoe UI,Arial,sans-serif}
+.leg{max-width:1100px;margin:0 auto 24px;padding:0 16px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d5dbe3;padding:5px 9px;text-align:left;vertical-align:top}th{background:#e8eef9}
+td.n{width:34px;text-align:center;font-weight:700;color:#fff;background:#2f5fb3}
+.planned{color:#b26a00;font-weight:600}.warn{color:#b00020;font-weight:600}
+.key{font-size:12.5px;margin:6px 24px 0;color:#33415c}
+.sw{display:inline-block;width:14px;height:10px;border:1px solid #555;margin:0 4px 0 12px;vertical-align:middle}
+</style></head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a class="cur" href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> Architecture Diagram (zones)</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<h2>VCP web application: zones, connections and protocols</h2>
+<div class="key">Zones:<span class="sw" style="background:#fff3e0"></span>user<span class="sw" style="background:#e3f2fd"></span>application server<span class="sw" style="background:#ede7f6"></span>database server<span class="sw" style="background:#e0f2f1"></span>external systems. Numbers match the legend below. Dashed lines are planned or one-way events.</div>
+<div class="wrap"><svg viewBox="0 0 1100 700" width="1100" height="700">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2f5fb3"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2e7d32"/></marker>
+<marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ef6c00"/></marker>
+</defs>
+
+<!-- ZONES -->
+<rect x="20" y="62" width="1060" height="112" rx="10" fill="#fff3e0" stroke="#fb8c00" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="34" y="81" font-size="14" font-weight="700" fill="#e65100">ZONE 1 - USER (corporate network)</text>
+<rect x="20" y="198" width="565" height="305" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="34" y="217" font-size="14" font-weight="700" fill="#0d47a1">ZONE 2 - APPLICATION SERVER (single node, 10.37.9.26)</text>
+<rect x="20" y="535" width="565" height="150" rx="10" fill="#ede7f6" stroke="#5e35b1" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="34" y="554" font-size="14" font-weight="700" fill="#311b92">ZONE 3 - DATABASE SERVER</text>
+<rect x="620" y="198" width="460" height="487" rx="10" fill="#e0f2f1" stroke="#00796b" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="634" y="217" font-size="14" font-weight="700" fill="#004d40">ZONE 4 - EXTERNAL SYSTEMS (outside VCP)</text>
+
+<!-- ZONE 1 boxes -->
+<rect x="60" y="96" width="200" height="56" rx="8" fill="#ef6c00"/><text x="160" y="120" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">Browser</text><text x="160" y="138" text-anchor="middle" font-size="11" fill="#fff">Chrome / Edge</text>
+<rect x="300" y="96" width="330" height="56" rx="8" fill="#fb8c00"/><text x="465" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Users</text><text x="465" y="138" text-anchor="middle" font-size="11" fill="#fff">sysadmin, program user, approver</text>
+<rect x="710" y="96" width="340" height="56" rx="8" fill="#fff8e1" stroke="#ef6c00" stroke-width="2" stroke-dasharray="6 3"/><text x="880" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#b26a00">Identity provider (planned)</text><text x="880" y="138" text-anchor="middle" font-size="11" fill="#b26a00">OAuth2 / OIDC + JWT, pending IdP details</text>
+<line x1="630" y1="124" x2="260" y2="124" stroke="#ef6c00" stroke-width="0"/>
+<path d="M710,124 L632,124" stroke="#ef6c00" stroke-width="2" stroke-dasharray="6 3" fill="none"/>
+<path d="M300,124 L262,124" stroke="#ef6c00" stroke-width="2" fill="none" marker-end="url(#o)"/>
+
+<!-- ZONE 2 boxes -->
+<rect x="40" y="235" width="150" height="110" rx="10" fill="#2e7d32"/>
+<text x="115" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Vue 3 + Vuetify SPA</text>
+<text x="115" y="276" text-anchor="middle" font-size="10.5" fill="#fff">Vite dev server https :5173</text>
+<text x="115" y="291" text-anchor="middle" font-size="10.5" fill="#fff">Login, Programs, Dashboard,</text>
+<text x="115" y="304" text-anchor="middle" font-size="10.5" fill="#fff">Packages, Generate, Exchange,</text>
+<text x="115" y="317" text-anchor="middle" font-size="10.5" fill="#fff">Inbox, Groups, Admin, CAD</text>
+<text x="115" y="335" text-anchor="middle" font-size="10" fill="#c8e6c9">JWT kept in localStorage</text>
+<rect x="250" y="235" width="310" height="155" rx="10" fill="#1565c0"/>
+<text x="405" y="257" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">Spring Boot 3.2 backend https :3001</text>
+<text x="405" y="277" text-anchor="middle" font-size="11" fill="#fff">Filters: CORS, rate limit, JwtAuthFilter, ProgramContext</text>
+<text x="405" y="295" text-anchor="middle" font-size="11" fill="#fff">Auth | Programs | Packages | Check-in API</text>
+<text x="405" y="311" text-anchor="middle" font-size="11" fill="#fff">3DX proxy | MBSE proxy | Groups</text>
+<text x="405" y="327" text-anchor="middle" font-size="11" fill="#fff">Exchange | Supplier | Live events (SSE)</text>
+<text x="405" y="345" text-anchor="middle" font-size="10" fill="#bbdefb">Sign-in: local accounts, BCrypt, lockout after 5 failures</text>
+<text x="405" y="361" text-anchor="middle" font-size="10" fill="#bbdefb">TLS 1.2 / 1.3, dev CA certificate (certs/)</text>
+<rect x="250" y="415" width="100" height="62" rx="8" fill="#f9a825"/><text x="300" y="437" text-anchor="middle" font-size="12" font-weight="700" fill="#3a2e00">Cron jobs</text><text x="300" y="453" text-anchor="middle" font-size="10" fill="#3a2e00">SDDP import,</text><text x="300" y="466" text-anchor="middle" font-size="10" fill="#3a2e00">purge flag</text>
+<rect x="362" y="415" width="110" height="62" rx="8" fill="#6d4c41"/><text x="417" y="437" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">File store</text><text x="417" y="453" text-anchor="middle" font-size="10" fill="#fff">StorePath,</text><text x="417" y="466" text-anchor="middle" font-size="10" fill="#fff">logsImport / Export</text>
+<path d="M300,415 L300,391" stroke="#2f5fb3" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+
+<!-- ZONE 3 boxes -->
+<rect x="300" y="572" width="260" height="95" rx="10" fill="#4527a0"/>
+<text x="430" y="598" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">SQL Server  jbdta_vcp</text>
+<text x="430" y="617" text-anchor="middle" font-size="11" fill="#fff">Tables: users, roles, sessions,</text>
+<text x="430" y="632" text-anchor="middle" font-size="11" fill="#fff">programs, packages, exchange,</text>
+<text x="430" y="647" text-anchor="middle" font-size="11" fill="#fff">supplier, chat, settings, audit</text>
+<rect x="40" y="572" width="230" height="95" rx="10" fill="#fff" stroke="#7e57c2" stroke-width="2" stroke-dasharray="6 3"/>
+<text x="155" y="605" text-anchor="middle" font-size="12.5" font-weight="700" fill="#4527a0">Backup and restore</text>
+<text x="155" y="624" text-anchor="middle" font-size="11" fill="#4527a0">policy and test: to be defined</text>
+<text x="155" y="640" text-anchor="middle" font-size="11" fill="#4527a0">no replica / HA today</text>
+
+<!-- ZONE 4 boxes -->
+<rect x="650" y="232" width="400" height="76" rx="10" fill="#1565c0"/>
+<text x="850" y="256" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">3DEXPERIENCE (per environment, e.g. DEV001)</text>
+<text x="850" y="275" text-anchor="middle" font-size="11" fill="#fff">3DPassport sign-in, 3DSpace data, JBDTA services</text>
+<text x="850" y="291" text-anchor="middle" font-size="10" fill="#bbdefb">fresh per-call auth as the logged-in user, then logout</text>
+<rect x="650" y="330" width="400" height="56" rx="10" fill="#ad1457"/>
+<text x="850" y="353" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">NAF 3DX (SI_METI_4)</text>
+<text x="850" y="371" text-anchor="middle" font-size="11" fill="#fff">generates 3DXML / STEP, posts the file back to VCP</text>
+<rect x="650" y="408" width="400" height="50" rx="10" fill="#0277bd"/>
+<text x="850" y="431" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">MBSE / Cameo servers</text>
+<text x="850" y="448" text-anchor="middle" font-size="11" fill="#fff">credentials from PLMEnvironments table</text>
+<rect x="650" y="480" width="400" height="60" rx="10" fill="#37474f"/>
+<text x="850" y="505" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">SFTP server / MFTS</text>
+<text x="850" y="523" text-anchor="middle" font-size="11" fill="#fff">/Boeing_Inbound (import)  |  MFTS inbound (export)</text>
+<rect x="650" y="602" width="400" height="60" rx="10" fill="#00796b"/>
+<text x="850" y="627" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Supplier (external organisation)</text>
+<text x="850" y="645" text-anchor="middle" font-size="11" fill="#fff">sends SDDP ZIPs, receives DDP packages</text>
+
+<!-- ARROWS -->
+<path d="M115,152 L115,235" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M190,275 L250,275" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M250,315 L190,315" stroke="#2f5fb3" stroke-width="2.5" stroke-dasharray="6 3" fill="none" marker-end="url(#a)"/>
+<path d="M520,390 L520,572" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M410,390 L410,415" stroke="#2f5fb3" stroke-width="2.5" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M560,265 L650,265" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M850,308 L850,330" stroke="#2f5fb3" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<path d="M650,358 L560,358" stroke="#2e7d32" stroke-width="3" fill="none" marker-end="url(#g)"/>
+<path d="M560,378 L600,378 L600,433 L650,433" stroke="#2f5fb3" stroke-width="3" fill="none" marker-end="url(#a)"/>
+<path d="M472,447 L612,447 L612,510 L650,510" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M850,540 L850,602" stroke="#2f5fb3" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)"/>
+
+<!-- NUMBERS -->
+<g font-size="12" font-weight="700" text-anchor="middle" fill="#fff">
+<circle cx="115" cy="192" r="12" fill="#2f5fb3"/><text x="115" y="196">1</text>
+<circle cx="220" cy="258" r="12" fill="#2f5fb3"/><text x="220" y="262">2</text>
+<circle cx="220" cy="336" r="12" fill="#2f5fb3"/><text x="220" y="340">3</text>
+<circle cx="520" cy="520" r="12" fill="#2f5fb3"/><text x="520" y="524">4</text>
+<circle cx="410" cy="403" r="11" fill="#2f5fb3"/><text x="410" y="407">5</text>
+<circle cx="605" cy="248" r="12" fill="#2f5fb3"/><text x="605" y="252">6</text>
+<circle cx="868" cy="319" r="11" fill="#2f5fb3"/><text x="868" y="323">7</text>
+<circle cx="605" cy="341" r="12" fill="#2e7d32"/><text x="605" y="345">8</text>
+<circle cx="625" cy="398" r="12" fill="#2f5fb3"/><text x="625" y="402">9</text>
+<circle cx="560" cy="470" r="12" fill="#2f5fb3"/><text x="560" y="474">10</text>
+<circle cx="868" cy="571" r="12" fill="#2f5fb3"/><text x="868" y="575">11</text>
+<circle cx="672" cy="110" r="12" fill="#ef6c00"/><text x="672" y="114">12</text>
+</g>
+</svg></div>
+
+<div class="leg"><table>
+<tr><th>#</th><th>From</th><th>To</th><th>Protocol and port</th><th>Notes</th></tr>
+<tr><td class="n">1</td><td>Browser</td><td>Vue SPA</td><td>HTTPS :5173 (TLS 1.2 / 1.3)</td><td>Development certificate signed by the local VCP dev CA. Each client PC must trust <code>vcp-dev-ca.cer</code>. Production needs a company-issued certificate.</td></tr>
+<tr><td class="n">2</td><td>SPA</td><td>Backend</td><td>HTTPS REST :3001 (through the Vite proxy in development), JWT bearer + X-Program-Id</td><td class="warn">Encrypted. JWT is still stored in browser localStorage.</td></tr>
+<tr><td class="n">3</td><td>Backend</td><td>SPA</td><td>Server-Sent Events (/events/stream) and /events/version polling</td><td>Live updates. One-time ticket, 60 s.</td></tr>
+<tr><td class="n">4</td><td>Backend</td><td>SQL Server</td><td>JDBC / TCP 1433, pool of 100</td><td>SQL account credentials in the properties file.</td></tr>
+<tr><td class="n">5</td><td>Backend</td><td>File store</td><td>Local file I/O</td><td>Package files, logs. Not replicated; no scanning today.</td></tr>
+<tr><td class="n">6</td><td>Backend</td><td>3DX (3DPassport, 3DSpace, JBDTA)</td><td>HTTPS</td><td>Fresh sign-in per call as the logged-in user using the environment's service name and secret from the properties file, then logout.</td></tr>
+<tr><td class="n">7</td><td>3DX / JBDTA</td><td>NAF</td><td>Internal 3DX message (request published)</td><td>No completion tracking in VCP. Success is known only when the file is posted back.</td></tr>
+<tr><td class="n">8</td><td>NAF</td><td>Backend check-in API</td><td>HTTPS multipart POST with X-VCP-Checkin-Key header</td><td class="warn">Callback URL is now https; the NAF server must trust the VCP certificate. One shared key, still returned to browsers by checkin-info.</td></tr>
+<tr><td class="n">9</td><td>Backend</td><td>MBSE / Cameo</td><td>HTTPS, basic auth</td><td>Credentials stored in PLMEnvironments.</td></tr>
+<tr><td class="n">10</td><td>Backend and cron jobs</td><td>SFTP / MFTS</td><td>SFTP :22, key authentication (JSch)</td><td>Import polls every 60 s; export runs inside the user's request.</td></tr>
+<tr><td class="n">11</td><td>SFTP / MFTS</td><td>Supplier</td><td>Managed file transfer (outside VCP)</td><td>VCP receives only status updates from MFTS.</td></tr>
+<tr><td class="n" style="background:#ef6c00">12</td><td>Browser</td><td>Identity provider</td><td>HTTPS redirect, OAuth2 / OIDC</td><td class="planned">Planned for production, pending IdP details. Not built.</td></tr>
+</table>
+<p style="font-size:12.5px;color:#52606d">Not drawn: a second application node, load balancer, central logging and monitoring. None exist today; see the HLD production-readiness section.</p></div>
+<!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>

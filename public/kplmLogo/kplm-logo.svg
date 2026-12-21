@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="284" height="65" viewBox="0 0 284 65" role="img" aria-label="KPLM Solutions Pvt Ltd">
+  <!-- Mark: cube with gear and network nodes (recreated from the KPLM logo). White text: made for dark backgrounds. -->
+  <polygon points="32.5,7 10,20 32.5,32.5 55,20" fill="#2fa8e8"/>
+  <polygon points="10,20 32.5,32.5 32.5,58 10,45" fill="#1e56d8"/>
+  <polygon points="55,20 32.5,32.5 32.5,45 55,32.5" fill="#17b890"/>
+  <polygon points="32.5,32.5 32.5,58 55,45 55,32.5" fill="#f97316"/>
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.55">
+    <circle cx="32.5" cy="32.5" r="14.5" stroke-width="4.5" stroke-dasharray="4.2 3.1"/>
+    <circle cx="32.5" cy="32.5" r="11" stroke-width="1.6"/>
+    <circle cx="32.5" cy="32.5" r="6.5" stroke-width="1.2"/>
+  </g>
+  <g stroke-width="1.6" fill="none">
+    <polyline points="6,15 6,45" stroke="#1e56d8"/><polyline points="59,15 59,45" stroke="#17b890"/>
+    <polyline points="6,45 20,60" stroke="#1ca0c8"/><polyline points="59,45 46,60" stroke="#f97316"/>
+  </g>
+  <circle cx="6" cy="15" r="3.2" fill="#1e56d8"/><circle cx="59" cy="15" r="3.2" fill="#17b890"/>
+  <circle cx="6" cy="45" r="3.2" fill="#1ca0c8"/><circle cx="59" cy="45" r="3.2" fill="#f97316"/>
+  <circle cx="20" cy="60" r="2.8" fill="#1ca0c8"/><circle cx="46" cy="60" r="2.8" fill="#f97316"/>
+  <!-- Name -->
+  <text x="76" y="31" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#ffffff">KPLM Solutions</text>
+  <text x="77" y="49" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="600" letter-spacing="2.2" fill="#ffffff" fill-opacity="0.85">PVT LTD</text>
+</svg>

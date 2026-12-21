@@ -1,0 +1,1114 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<title>VCP Database Design — jbdta_vcp</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--b1:#003c5a;--b2:#005685;--b3:#0288d1;--bg:#f0f4f8;--line:#e3e8ee}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:#1a1a2e;font-size:13px}
+header{background:linear-gradient(135deg,var(--b1),var(--b2) 50%,var(--b3));color:#fff;padding:22px 32px}
+header h1{margin:0 0 4px;font-size:22px}header p{margin:0;opacity:.8}
+.wrap{display:flex;gap:20px;padding:20px 32px;align-items:flex-start}
+nav{position:sticky;top:16px;width:250px;flex-shrink:0;background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);max-height:calc(100vh - 32px);overflow:auto}
+nav input{width:100%;padding:7px 10px;border:1px solid #ccd;border-radius:8px;margin-bottom:8px}
+nav .area{font-weight:700;color:var(--b2);margin:10px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+nav a{display:flex;justify-content:space-between;padding:3px 6px;color:#333;text-decoration:none;border-radius:6px}
+nav a:hover{background:#e8f4fd}nav a span{color:#999;font-size:11px}
+main{flex:1;min-width:0}
+.stats{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.stat{background:#fff;border-radius:12px;padding:12px 18px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.stat b{display:block;font-size:22px;color:var(--b2)}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}
+.card h2{margin:0;padding:12px 16px;font-size:15px;background:#fafbfc;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.card h2 .rows{margin-left:auto;font-weight:400;color:#888;font-size:12px}
+.desc{padding:8px 16px 0;color:#555}
+h3.areah{margin:26px 0 10px;color:var(--b1);font-size:17px;border-bottom:2px solid var(--b3);padding-bottom:4px}
+table{width:100%;border-collapse:collapse}
+th{background:#fafbfc;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#888;padding:7px 10px;border-bottom:1px solid var(--line)}
+td{padding:6px 10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+tr:hover td{background:#f7fbfe}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-right:3px}
+.pk{background:#fff3cd;color:#8a6d00}.fk{background:#e3f2fd;color:#0d47a1}.id{background:#ede7f6;color:#4527a0}.cp{background:#e0f2f1;color:#00695c}
+.nn{color:#c62828;font-weight:600}.mono{font-family:Consolas,monospace;font-size:12px}
+a.ref{color:var(--b2)}.sub{padding:0 16px 12px}.sub h4{margin:12px 0 6px;font-size:12px;color:#555}
+.er{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:18px;overflow:hidden}
+.er-head{display:flex;align-items:center;padding:10px 16px;background:#fafbfc;border-bottom:1px solid var(--line);color:var(--b1)}
+.er-btns{margin-left:auto}.er-btns button{margin-left:6px;border:1px solid #c5d3e0;background:#fff;color:var(--b2);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px}
+.er-btns button:hover{background:#e8f4fd}
+.er-body{padding:12px;overflow:auto}
+.er.full .er-body{overflow-x:auto}
+.er-body pre.mermaid{margin:0;background:transparent}
+.er g.ext rect,.er g.ext path{fill:#f1f3f5 !important;stroke:#b0b8c1 !important}
+.er g.ext text{fill:#888 !important}
+.legend{color:#666;font-size:12px;margin:4px 0 10px}
+@media print{nav{display:none}.wrap{display:block}}
+</style>
+<script src="lib/mermaid.min.js"></script>
+</head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a class="cur" href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> Database Schema</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<header><h1>VCP Database Design — jbdta_vcp</h1>
+<p>Supplier Collaboration (VCP) · SQL Server · generated 2026-12-14 17:50 from localhost</p></header>
+<div class="wrap"><nav><input id="flt" placeholder="Filter tables…" oninput="filt(this.value)">
+
+<div class='area'>Users &amp; Security</div>
+<a href='#t-Users' data-t='users'>Users<span>7</span></a>
+<a href='#t-Roles' data-t='roles'>Roles<span>5</span></a>
+<a href='#t-Permissions' data-t='permissions'>Permissions<span>37</span></a>
+<a href='#t-Sessions' data-t='sessions'>Sessions<span>458</span></a>
+<a href='#t-PasswordResetTokens' data-t='passwordresettokens'>PasswordResetTokens<span>17</span></a>
+<a href='#t-AuditLog' data-t='auditlog'>AuditLog<span>394</span></a>
+<a href='#t-AppSettings' data-t='appsettings'>AppSettings<span>3</span></a>
+<div class='area'>Programs &amp; Access</div>
+<a href='#t-Programs' data-t='programs'>Programs<span>5</span></a>
+<a href='#t-ProgramUserGroups' data-t='programusergroups'>ProgramUserGroups<span>5</span></a>
+<a href='#t-ProgramUserGroupMembers' data-t='programusergroupmembers'>ProgramUserGroupMembers<span>8</span></a>
+<a href='#t-ProgramPurgeRequests' data-t='programpurgerequests'>ProgramPurgeRequests<span>0</span></a>
+<a href='#t-ProgramPurgeHistory' data-t='programpurgehistory'>ProgramPurgeHistory<span>13</span></a>
+<a href='#t-PurgeApproverMembers' data-t='purgeapprovermembers'>PurgeApproverMembers<span>1</span></a>
+<a href='#t-ChatMessages' data-t='chatmessages'>ChatMessages<span>0</span></a>
+<div class='area'>DDP Packages</div>
+<a href='#t-Packages' data-t='packages'>Packages<span>6</span></a>
+<a href='#t-PackageContents' data-t='packagecontents'>PackageContents<span>4</span></a>
+<a href='#t-PackageFiles' data-t='packagefiles'>PackageFiles<span>3</span></a>
+<a href='#t-PackageHistory' data-t='packagehistory'>PackageHistory<span>27</span></a>
+<a href='#t-PackageWorkflow' data-t='packageworkflow'>PackageWorkflow<span>16</span></a>
+<a href='#t-PackageStateTransitions' data-t='packagestatetransitions'>PackageStateTransitions<span>8</span></a>
+<a href='#t-PackagePLMEnvironments' data-t='packageplmenvironments'>PackagePLMEnvironments<span>8</span></a>
+<div class='area'>Approvals &amp; User Groups</div>
+<a href='#t-ApprovalRoutes' data-t='approvalroutes'>ApprovalRoutes<span>2</span></a>
+<a href='#t-ApprovalTasks' data-t='approvaltasks'>ApprovalTasks<span>4</span></a>
+<a href='#t-UserGroups' data-t='usergroups'>UserGroups<span>0</span></a>
+<a href='#t-UserGroupMembers' data-t='usergroupmembers'>UserGroupMembers<span>0</span></a>
+<div class='area'>Exchange (MFTS)</div>
+<a href='#t-PackageExchangeStatus' data-t='packageexchangestatus'>PackageExchangeStatus<span>0</span></a>
+<div class='area'>Supplier Packages (SDDP)</div>
+<a href='#t-SupplierPackages' data-t='supplierpackages'>SupplierPackages<span>1</span></a>
+<a href='#t-SupplierPackageFiles' data-t='supplierpackagefiles'>SupplierPackageFiles<span>1</span></a>
+<a href='#t-SupplierPackageHistory' data-t='supplierpackagehistory'>SupplierPackageHistory<span>4</span></a>
+<div class='area'>PLM Environments</div>
+<a href='#t-PLMEnvironments' data-t='plmenvironments'>PLMEnvironments<span>2</span></a>
+<a href='#t-PurgeRequests' data-t='purgerequests'>PurgeRequests<span>0</span></a>
+<a href='#t-PurgeHistory' data-t='purgehistory'>PurgeHistory<span>0</span></a>
+</nav><main>
+<div class='stats'><div class='stat'><b>32</b>tables</div><div class='stat'><b>326</b>columns</div><div class='stat'><b>29</b>foreign keys</div><div class='stat'><b>72</b>indexes</div></div>
+<h3 class='areah'>Entity-Relationship Diagrams</h3>
+<div class='legend'>One diagram per area. Solid lines = enforced foreign keys; dotted lines = logical links used by the application (not enforced in SQL). Grey tables belong to another area. Only key columns are shown; see each table below for all columns. Use the buttons to fit the diagram to the page or show it at full size (scroll sideways).</div>
+<div class='er' id='er-1' data-external='ApprovalRoutes,PackageContents,PackageFiles,PackageHistory,Packages,PackageWorkflow,PurgeApproverMembers,SupplierPackageFiles,SupplierPackages,ProgramUserGroupMembers,ChatMessages'><div class='er-head'><b>Users &amp; Security</b><span class='er-btns'><button onclick="erFit('er-1',true)">Fit to width</button><button onclick="erFit('er-1',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  Users {
+    uniqueidentifier Id PK
+    int RoleId FK
+  }
+  Roles {
+    int Id PK
+  }
+  Permissions {
+    int Id PK
+  }
+  Sessions {
+    uniqueidentifier Id PK
+    uniqueidentifier UserId FK
+  }
+  PasswordResetTokens {
+    uniqueidentifier Id PK
+    uniqueidentifier UserId FK
+  }
+  AuditLog {
+    bigint Id PK
+  }
+  AppSettings {
+    nvarchar SettingKey PK
+  }
+  ApprovalRoutes {
+    uniqueidentifier Id PK
+  }
+  PackageContents {
+    uniqueidentifier Id PK
+  }
+  PackageFiles {
+    uniqueidentifier Id PK
+  }
+  PackageHistory {
+    bigint Id PK
+  }
+  Packages {
+    uniqueidentifier Id PK
+  }
+  PackageWorkflow {
+    uniqueidentifier Id PK
+  }
+  PurgeApproverMembers {
+    uniqueidentifier Id PK
+  }
+  SupplierPackageFiles {
+    uniqueidentifier Id PK
+  }
+  SupplierPackages {
+    uniqueidentifier Id PK
+  }
+  ProgramUserGroupMembers {
+    uniqueidentifier Id PK
+  }
+  ChatMessages {
+    uniqueidentifier Id PK
+  }
+  Users ||--o{ ApprovalRoutes : &quot;CreatedBy&quot;
+  Users ||--o{ PackageContents : &quot;AddedBy&quot;
+  Users ||--o{ PackageFiles : &quot;UploadedBy&quot;
+  Users ||--o{ PackageHistory : &quot;UserId&quot;
+  Users ||--o{ Packages : &quot;CreatedBy&quot;
+  Users ||--o{ PackageWorkflow : &quot;PerformedBy&quot;
+  Users ||--o{ PasswordResetTokens : &quot;UserId&quot;
+  Users ||--o{ PurgeApproverMembers : &quot;UserId&quot;
+  Users ||--o{ Sessions : &quot;UserId&quot;
+  Users ||--o{ SupplierPackageFiles : &quot;UploadedBy&quot;
+  Users ||--o{ SupplierPackages : &quot;CreatedBy&quot;
+  Roles ||--o{ Users : &quot;RoleId&quot;
+  Users ||..o{ ProgramUserGroupMembers : &quot;UserId (logical)&quot;
+  Users ||..o{ ChatMessages : &quot;SenderId (logical)&quot;
+  Users ||..o{ ChatMessages : &quot;RecipientId (logical)&quot;
+
+</pre></div></div>
+<div class='er' id='er-2' data-external='Users,Packages,SupplierPackages,UserGroups'><div class='er-head'><b>Programs &amp; Access</b><span class='er-btns'><button onclick="erFit('er-2',true)">Fit to width</button><button onclick="erFit('er-2',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  Programs {
+    uniqueidentifier Id PK
+  }
+  ProgramUserGroups {
+    uniqueidentifier Id PK
+    uniqueidentifier ProgramId FK
+  }
+  ProgramUserGroupMembers {
+    uniqueidentifier Id PK
+    uniqueidentifier GroupId FK
+  }
+  ProgramPurgeRequests {
+    uniqueidentifier Id PK
+    uniqueidentifier ProgramId FK
+  }
+  ProgramPurgeHistory {
+    uniqueidentifier Id PK
+  }
+  PurgeApproverMembers {
+    uniqueidentifier Id PK
+    uniqueidentifier UserId FK
+  }
+  ChatMessages {
+    uniqueidentifier Id PK
+  }
+  Users {
+    uniqueidentifier Id PK
+  }
+  Packages {
+    uniqueidentifier Id PK
+  }
+  SupplierPackages {
+    uniqueidentifier Id PK
+  }
+  UserGroups {
+    uniqueidentifier Id PK
+  }
+  Programs ||--o{ ProgramPurgeRequests : &quot;ProgramId&quot;
+  ProgramUserGroups ||--o{ ProgramUserGroupMembers : &quot;GroupId&quot;
+  Programs ||--o{ ProgramUserGroups : &quot;ProgramId&quot;
+  Users ||--o{ PurgeApproverMembers : &quot;UserId&quot;
+  Programs ||..o{ Packages : &quot;ProgramId (logical)&quot;
+  Programs ||..o{ SupplierPackages : &quot;ProgramId (logical)&quot;
+  Programs ||..o{ UserGroups : &quot;ProgramId (logical)&quot;
+  Users ||..o{ ProgramUserGroupMembers : &quot;UserId (logical)&quot;
+  Programs ||..o{ ChatMessages : &quot;ProgramId (logical)&quot;
+  Users ||..o{ ChatMessages : &quot;SenderId (logical)&quot;
+  Users ||..o{ ChatMessages : &quot;RecipientId (logical)&quot;
+
+</pre></div></div>
+<div class='er' id='er-3' data-external='ApprovalRoutes,Users,PackageExchangeStatus,PLMEnvironments,Programs'><div class='er-head'><b>DDP Packages</b><span class='er-btns'><button onclick="erFit('er-3',true)">Fit to width</button><button onclick="erFit('er-3',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  Packages {
+    uniqueidentifier Id PK
+    uniqueidentifier CreatedBy FK
+  }
+  PackageContents {
+    uniqueidentifier Id PK
+    uniqueidentifier PackageId FK
+    uniqueidentifier AddedBy FK
+  }
+  PackageFiles {
+    uniqueidentifier Id PK
+    uniqueidentifier PackageId FK
+    uniqueidentifier UploadedBy FK
+  }
+  PackageHistory {
+    bigint Id PK
+    uniqueidentifier PackageId FK
+    uniqueidentifier UserId FK
+  }
+  PackageWorkflow {
+    uniqueidentifier Id PK
+    uniqueidentifier PackageId FK
+    uniqueidentifier PerformedBy FK
+  }
+  PackageStateTransitions {
+    int Id PK
+  }
+  PackagePLMEnvironments {
+    uniqueidentifier Id PK
+    uniqueidentifier PLMEnvironmentId FK
+  }
+  ApprovalRoutes {
+    uniqueidentifier Id PK
+  }
+  Users {
+    uniqueidentifier Id PK
+  }
+  PackageExchangeStatus {
+    uniqueidentifier Id PK
+  }
+  PLMEnvironments {
+    uniqueidentifier Id PK
+  }
+  Programs {
+    uniqueidentifier Id PK
+  }
+  Packages ||--o{ ApprovalRoutes : &quot;PackageId&quot;
+  Packages ||--o{ PackageContents : &quot;PackageId&quot;
+  Users ||--o{ PackageContents : &quot;AddedBy&quot;
+  Packages ||--o{ PackageExchangeStatus : &quot;PackageId&quot;
+  Packages ||--o{ PackageFiles : &quot;PackageId&quot;
+  Users ||--o{ PackageFiles : &quot;UploadedBy&quot;
+  Packages ||--o{ PackageHistory : &quot;PackageId&quot;
+  Users ||--o{ PackageHistory : &quot;UserId&quot;
+  PLMEnvironments ||--o{ PackagePLMEnvironments : &quot;PLMEnvironmentId&quot;
+  Users ||--o{ Packages : &quot;CreatedBy&quot;
+  Packages ||--o{ PackageWorkflow : &quot;PackageId&quot;
+  Users ||--o{ PackageWorkflow : &quot;PerformedBy&quot;
+  Programs ||..o{ Packages : &quot;ProgramId (logical)&quot;
+  PLMEnvironments ||..o{ PackageContents : &quot;PLMEnvironmentId (logical)&quot;
+  Packages ||..o{ PackagePLMEnvironments : &quot;PackageId (logical)&quot;
+
+</pre></div></div>
+<div class='er' id='er-4' data-external='Packages,Users,Programs'><div class='er-head'><b>Approvals &amp; User Groups</b><span class='er-btns'><button onclick="erFit('er-4',true)">Fit to width</button><button onclick="erFit('er-4',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  ApprovalRoutes {
+    uniqueidentifier Id PK
+    uniqueidentifier PackageId FK
+    uniqueidentifier CreatedBy FK
+  }
+  ApprovalTasks {
+    uniqueidentifier Id PK
+    uniqueidentifier RouteId FK
+  }
+  UserGroups {
+    uniqueidentifier Id PK
+  }
+  UserGroupMembers {
+    uniqueidentifier Id PK
+    uniqueidentifier GroupId FK
+  }
+  Packages {
+    uniqueidentifier Id PK
+  }
+  Users {
+    uniqueidentifier Id PK
+  }
+  Programs {
+    uniqueidentifier Id PK
+  }
+  Packages ||--o{ ApprovalRoutes : &quot;PackageId&quot;
+  Users ||--o{ ApprovalRoutes : &quot;CreatedBy&quot;
+  ApprovalRoutes ||--o{ ApprovalTasks : &quot;RouteId&quot;
+  UserGroups ||--o{ UserGroupMembers : &quot;GroupId&quot;
+  Programs ||..o{ UserGroups : &quot;ProgramId (logical)&quot;
+
+</pre></div></div>
+<div class='er' id='er-5' data-external='Packages'><div class='er-head'><b>Exchange (MFTS)</b><span class='er-btns'><button onclick="erFit('er-5',true)">Fit to width</button><button onclick="erFit('er-5',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  PackageExchangeStatus {
+    uniqueidentifier Id PK
+    uniqueidentifier PackageId FK
+  }
+  Packages {
+    uniqueidentifier Id PK
+  }
+  Packages ||--o{ PackageExchangeStatus : &quot;PackageId&quot;
+
+</pre></div></div>
+<div class='er' id='er-6' data-external='Users,Programs'><div class='er-head'><b>Supplier Packages (SDDP)</b><span class='er-btns'><button onclick="erFit('er-6',true)">Fit to width</button><button onclick="erFit('er-6',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  SupplierPackages {
+    uniqueidentifier Id PK
+    uniqueidentifier CreatedBy FK
+  }
+  SupplierPackageFiles {
+    uniqueidentifier Id PK
+    uniqueidentifier SupplierPackageId FK
+    uniqueidentifier UploadedBy FK
+  }
+  SupplierPackageHistory {
+    bigint Id PK
+    uniqueidentifier SupplierPackageId FK
+  }
+  Users {
+    uniqueidentifier Id PK
+  }
+  Programs {
+    uniqueidentifier Id PK
+  }
+  SupplierPackages ||--o{ SupplierPackageFiles : &quot;SupplierPackageId&quot;
+  Users ||--o{ SupplierPackageFiles : &quot;UploadedBy&quot;
+  SupplierPackages ||--o{ SupplierPackageHistory : &quot;SupplierPackageId&quot;
+  Users ||--o{ SupplierPackages : &quot;CreatedBy&quot;
+  Programs ||..o{ SupplierPackages : &quot;ProgramId (logical)&quot;
+
+</pre></div></div>
+<div class='er' id='er-7' data-external='PackagePLMEnvironments,PackageContents'><div class='er-head'><b>PLM Environments</b><span class='er-btns'><button onclick="erFit('er-7',true)">Fit to width</button><button onclick="erFit('er-7',false)">Full size</button></span></div><div class='er-body'><pre class='mermaid'>
+erDiagram
+  PLMEnvironments {
+    uniqueidentifier Id PK
+  }
+  PurgeRequests {
+    uniqueidentifier Id PK
+    uniqueidentifier PLMEnvironmentId FK
+  }
+  PurgeHistory {
+    uniqueidentifier Id PK
+    uniqueidentifier PurgeRequestId FK
+    uniqueidentifier PLMEnvironmentId FK
+  }
+  PackagePLMEnvironments {
+    uniqueidentifier Id PK
+  }
+  PackageContents {
+    uniqueidentifier Id PK
+  }
+  PLMEnvironments ||--o{ PackagePLMEnvironments : &quot;PLMEnvironmentId&quot;
+  PLMEnvironments ||--o{ PurgeHistory : &quot;PLMEnvironmentId&quot;
+  PurgeRequests ||--o{ PurgeHistory : &quot;PurgeRequestId&quot;
+  PLMEnvironments ||--o{ PurgeRequests : &quot;PLMEnvironmentId&quot;
+  PLMEnvironments ||..o{ PackageContents : &quot;PLMEnvironmentId (logical)&quot;
+
+</pre></div></div>
+<h3 class='areah'>Users &amp; Security</h3>
+<div class='card' id='t-Users' data-t='users'><h2>Users</h2>
+<div class='desc'>Local VCP accounts (login, role, lockout).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>Username</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Email</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>PasswordHash</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>FirstName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>LastName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>RoleId</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((2))</td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Roles'>Roles.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>IsActive</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((1))</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>IsLocked</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>FailedLogins</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>LastLoginAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>Phone</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>Address</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Users__3214EC079F8E5077</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_Users_Email</td><td class='mono'>Email</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>UQ__Users__536C85E4BB51B35C</td><td class='mono'>Username</td><td>UNIQUE - nonclustered</td></tr>
+<tr><td class='mono'>UQ__Users__A9D10534FF1C6C58</td><td class='mono'>Email</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-ApprovalRoutes'>ApprovalRoutes</a></td><td class='mono'>CreatedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PackageContents'>PackageContents</a></td><td class='mono'>AddedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PackageFiles'>PackageFiles</a></td><td class='mono'>UploadedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PackageHistory'>PackageHistory</a></td><td class='mono'>UserId -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-Packages'>Packages</a></td><td class='mono'>CreatedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PackageWorkflow'>PackageWorkflow</a></td><td class='mono'>PerformedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PasswordResetTokens'>PasswordResetTokens</a></td><td class='mono'>UserId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PurgeApproverMembers'>PurgeApproverMembers</a></td><td class='mono'>UserId -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-Sessions'>Sessions</a></td><td class='mono'>UserId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-SupplierPackageFiles'>SupplierPackageFiles</a></td><td class='mono'>UploadedBy -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-SupplierPackages'>SupplierPackages</a></td><td class='mono'>CreatedBy -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-Roles' data-t='roles'><h2>Roles</h2>
+<div class='desc'>viewer / creator / leader / admin / sysadmin.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>Name</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Roles__3214EC07D0086467</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__Roles__737584F6621A7008</td><td class='mono'>Name</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-Users'>Users</a></td><td class='mono'>RoleId -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-Permissions' data-t='permissions'><h2>Permissions</h2>
+<div class='desc'>RBAC: permission key -&amp;gt; allowed roles.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PermKey</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>AllowedRoles</b></td><td class='mono'>nvarchar(500)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Permissi__3214EC07B48A1D13</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__Permissi__747A49E6B066CBB3</td><td class='mono'>PermKey</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-Sessions' data-t='sessions'><h2>Sessions</h2>
+<div class='desc'>Login sessions behind each JWT (revocation, expiry).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>Token</b></td><td class='mono'>nvarchar(512)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>RefreshToken</b></td><td class='mono'>nvarchar(512)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>IpAddress</b></td><td class='mono'>nvarchar(45)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>UserAgent</b></td><td class='mono'>nvarchar(512)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>ExpiresAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>IsRevoked</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Sessions__3214EC076C177CC4</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_Sessions_Token</td><td class='mono'>Token</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_Sessions_UserId</td><td class='mono'>UserId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PasswordResetTokens' data-t='passwordresettokens'><h2>PasswordResetTokens</h2>
+<div class='desc'>One-time password reset links.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>Token</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>ExpiresAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>UsedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Password__3214EC078902221F</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_PRT_Token</td><td class='mono'>Token</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_PRT_UserId</td><td class='mono'>UserId</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>UQ__Password__1EB4F817C7C96292</td><td class='mono'>Token</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-AuditLog' data-t='auditlog'><h2>AuditLog</h2>
+<div class='desc'>Security / admin audit trail.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>bigint</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Detail</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>IpAddress</b></td><td class='mono'>nvarchar(45)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__AuditLog__3214EC0718E14CE3</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_AuditLog_UserId</td><td class='mono'>UserId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-AppSettings' data-t='appsettings'><h2>AppSettings</h2>
+<div class='desc'>Key/value settings generated at runtime (e.g. NAF check-in key).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>SettingKey</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>SettingValue</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__AppSetti__01E719AC4B7E5998</td><td class='mono'>SettingKey</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>Programs &amp; Access</h3>
+<div class='card' id='t-Programs' data-t='programs'><h2>Programs</h2>
+<div class='desc'>Boeing Programs (workspaces). All DDP/SDDP data belongs to one program.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>Code</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Name</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Status</b></td><td class='mono'>nvarchar(20)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Active&#39;)</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>InactiveSince</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>LastActivityAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>PurgeApprovedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>PurgeApprovedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>PurgeApprovalComments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>PurgedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>PurgedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>PurgedDDPCount</b></td><td class='mono'>int</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>17</td><td class='mono'><b>PurgedSDDPCount</b></td><td class='mono'>int</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Programs__3214EC07FA81085B</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__Programs__A25C5AA7FBB7568B</td><td class='mono'>Code</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-ProgramPurgeRequests'>ProgramPurgeRequests</a></td><td class='mono'>ProgramId -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-ProgramUserGroups'>ProgramUserGroups</a></td><td class='mono'>ProgramId -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ProgramUserGroups' data-t='programusergroups'><h2>ProgramUserGroups</h2>
+<div class='desc'>One &#39;&lt;Program&gt;-User-Group&#39; per program.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Programs'>Programs.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>GroupName</b></td><td class='mono'>nvarchar(300)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__ProgramU__3214EC077E42AC06</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__ProgramU__75256059EA76C9AA</td><td class='mono'>ProgramId</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-ProgramUserGroupMembers'>ProgramUserGroupMembers</a></td><td class='mono'>GroupId -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ProgramUserGroupMembers' data-t='programusergroupmembers'><h2>ProgramUserGroupMembers</h2>
+<div class='desc'>Users with access to a program.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>GroupId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-ProgramUserGroups'>ProgramUserGroups.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>AddedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>AddedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__ProgramU__3214EC079D79E2F8</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ_ProgramUserGroupMember</td><td class='mono'>GroupId, UserId</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ProgramPurgeRequests' data-t='programpurgerequests'><h2>ProgramPurgeRequests</h2>
+<div class='desc'>Purge approval workflow for programs inactive 180+ days.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Programs'>Programs.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>Status</b></td><td class='mono'>nvarchar(20)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Pending&#39;)</td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>InactiveDays</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>DDPCount</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>SDDPCount</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>RequestedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>RequestComments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>DecidedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>DecidedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>DecisionComments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>ExtendDays</b></td><td class='mono'>int</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>EmailSentAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>ExecutedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>ExecutedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__ProgramP__3214EC07F4CD6794</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ProgramPurgeHistory' data-t='programpurgehistory'><h2>ProgramPurgeHistory</h2>
+<div class='desc'>Status, membership and purge history per program.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>ProgramCode</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>ProgramName</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>PurgeRequestId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>Comments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>DDPsDeleted</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>SDDPsDeleted</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>PerformedBy</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>PerformedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__ProgramP__3214EC079ED05F29</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PurgeApproverMembers' data-t='purgeapprovermembers'><h2>PurgeApproverMembers</h2>
+<div class='desc'>Program-Purge-Approvers: sysadmins who get inactive-program emails and decide purges.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>AddedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>AddedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PurgeApp__3214EC0761EAC11B</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__PurgeApp__1788CC4DFADBC106</td><td class='mono'>UserId</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ChatMessages' data-t='chatmessages'><h2>ChatMessages</h2>
+<div class='desc'>Chat between users online in the same program (Kind: msg or close). Deleted when both users close the chat.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>SenderId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>RecipientId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Body</b></td><td class='mono'>nvarchar(1000)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>ReadAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>Kind</b></td><td class='mono'>nvarchar(10)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;msg&#39;)</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__ChatMess__3214EC07EE17BA56</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_ChatMessages_Recipient</td><td class='mono'>ProgramId, RecipientId, ReadAt</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>DDP Packages</h3>
+<div class='card' id='t-Packages' data-t='packages'><h2>Packages</h2>
+<div class='desc'>DDP - Digital Data Package (name DDP-#########).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>SeqNo</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Name</b></td><td class='mono'>varchar(13)</td><td>yes</td><td class='mono'>(&#39;DDP-&#39;+right(&#39;000000000&#39;+CONVERT([varchar](9),[SeqNo]),(9)))</td><td><span class='tag cp'>COMPUTED</span></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Title</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(256)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Disclaimer</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>FilterByOrg</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>ReceivingOrg</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>ConsumingApp</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>PackageLevel</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>ElementsRequired</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>TargetFormats</b></td><td class='mono'>nvarchar(500)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>IsReleased</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>Status</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Draft&#39;)</td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>Revision</b></td><td class='mono'>nvarchar(10)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;A&#39;)</td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>17</td><td class='mono'><b>Owner</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>18</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>19</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>20</td><td class='mono'><b>ModelManifestType</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>21</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>22</td><td class='mono'><b>SourceType</b></td><td class='mono'>nvarchar(20)</td><td>yes</td><td class='mono'>(&#39;Single&#39;)</td><td></td><td></td></tr>
+<tr><td>23</td><td class='mono'><b>ContentMode</b></td><td class='mono'>nvarchar(20)</td><td>yes</td><td class='mono'>(&#39;Automatic&#39;)</td><td></td><td></td></tr>
+<tr><td>24</td><td class='mono'><b>Sources</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>25</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Packages__3214EC07660E0F86</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_Packages_CreatedAt</td><td class='mono'>CreatedAt</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_Packages_CreatedBy</td><td class='mono'>CreatedBy</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_Packages_Status</td><td class='mono'>Status</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>UQ__Packages__737584F6BD7AA4E5</td><td class='mono'>Name</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-ApprovalRoutes'>ApprovalRoutes</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PackageContents'>PackageContents</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PackageExchangeStatus'>PackageExchangeStatus</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PackageFiles'>PackageFiles</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PackageHistory'>PackageHistory</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-PackageWorkflow'>PackageWorkflow</a></td><td class='mono'>PackageId -&gt; Id</td><td>cascade</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackageContents' data-t='packagecontents'><h2>PackageContents</h2>
+<div class='desc'>Parts / models added to a DDP, each linked to its PLM environment.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>ContentType</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Name</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Title</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Revision</b></td><td class='mono'>nvarchar(20)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>PLMEnv</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>ExportImport</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>Maturity</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>Owner</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>PhysicalId</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>AddedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>14</td><td class='mono'><b>AddedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>ModelType</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>17</td><td class='mono'><b>SourceURL</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>18</td><td class='mono'><b>ConsumingApp</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>19</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageC__3214EC07B39DA9F0</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_PkgContent_Name</td><td class='mono'>Name</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_PkgContent_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackageFiles' data-t='packagefiles'><h2>PackageFiles</h2>
+<div class='desc'>Attachments and NAF checked-in 3DXML/STEP files.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>FileName</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>FilePath</b></td><td class='mono'>nvarchar(1000)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>FileSize</b></td><td class='mono'>bigint</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>FileFormat</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>UploadedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>UploadedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageF__3214EC077FBC1E66</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_PackageFiles_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackageHistory' data-t='packagehistory'><h2>PackageHistory</h2>
+<div class='desc'>Per-package activity log.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>bigint</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Detail</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>OldValue</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>NewValue</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>UserName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>IpAddress</b></td><td class='mono'>nvarchar(45)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageH__3214EC0714BBCEFF</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_PkgHist_Action</td><td class='mono'>Action</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_PkgHist_CreatedAt</td><td class='mono'>CreatedAt</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_PkgHist_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackageWorkflow' data-t='packageworkflow'><h2>PackageWorkflow</h2>
+<div class='desc'>State changes (Draft -&amp;gt; In Work -&amp;gt; In Approval -&amp;gt; Released -&amp;gt; Exchange).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>FromState</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>ToState</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Comments</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>PerformedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>PerformedByName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>PerformedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageW__3214EC07B6095433</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_PkgWF_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_PkgWF_PerformedAt</td><td class='mono'>PerformedAt</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackageStateTransitions' data-t='packagestatetransitions'><h2>PackageStateTransitions</h2>
+<div class='desc'>Allowed state transitions (reference data).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>FromState</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>ToState</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageS__3214EC07AA36EE07</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PackagePLMEnvironments' data-t='packageplmenvironments'><h2>PackagePLMEnvironments</h2>
+<div class='desc'>Source PLM environments selected for a DDP (multi-source).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-PLMEnvironments'>PLMEnvironments.Id</a></td></tr>
+<tr><td>4</td><td class='mono'><b>Platform</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;3DX&#39;)</td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>SortOrder</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageP__3214EC07E5D7189C</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>Approvals &amp; User Groups</h3>
+<div class='card' id='t-ApprovalRoutes' data-t='approvalroutes'><h2>ApprovalRoutes</h2>
+<div class='desc'>Approval route on a DDP.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>4</td><td class='mono'><b>RouteStatus</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Active&#39;)</td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>DueDate</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Instructions</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>CreatedByName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>CompletedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>SeqNo</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>RouteTitle</b></td><td class='mono'>nvarchar(200)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>RouteName</b></td><td class='mono'>varchar(12)</td><td>yes</td><td class='mono'>(&#39;RT-&#39;+right(&#39;000000000&#39;+CONVERT([varchar](9),[SeqNo]),(9)))</td><td><span class='tag cp'>COMPUTED</span></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>ApprovalMode</b></td><td class='mono'>nvarchar(10)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Any&#39;)</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Approval__3214EC07AB8226BB</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_ApprRoute_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-ApprovalTasks'>ApprovalTasks</a></td><td class='mono'>RouteId -&gt; Id</td><td>cascade</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-ApprovalTasks' data-t='approvaltasks'><h2>ApprovalTasks</h2>
+<div class='desc'>One task per approver on a route.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>RouteId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-ApprovalRoutes'>ApprovalRoutes.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>ApproverName</b></td><td class='mono'>nvarchar(200)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>ApproverEmail</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>TaskStatus</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Pending&#39;)</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Comments</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>ActionDate</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>EmailSentAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Approval__3214EC07CA4C74BC</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_ApprTask_RouteId</td><td class='mono'>RouteId</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_ApprTask_Status</td><td class='mono'>TaskStatus</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-UserGroups' data-t='usergroups'><h2>UserGroups</h2>
+<div class='desc'>Approval / Notify groups, per program, owned by their creator.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>Name</b></td><td class='mono'>nvarchar(200)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>GroupType</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Approval&#39;)</td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>IsActive</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((1))</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__UserGrou__3214EC07B1773862</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_UserGroups_Program_Name</td><td class='mono'>ProgramId, Name</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-UserGroupMembers'>UserGroupMembers</a></td><td class='mono'>GroupId -&gt; Id</td><td>cascade</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-UserGroupMembers' data-t='usergroupmembers'><h2>UserGroupMembers</h2>
+<div class='desc'>Members of a user group.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>GroupId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-UserGroups'>UserGroups.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>UserId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>MemberName</b></td><td class='mono'>nvarchar(200)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>MemberEmail</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>MemberType</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;User&#39;)</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>AddedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__UserGrou__3214EC07675A0449</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>Exchange (MFTS)</h3>
+<div class='card' id='t-PackageExchangeStatus' data-t='packageexchangestatus'><h2>PackageExchangeStatus</h2>
+<div class='desc'>DDP export to supplier via MFTS and its delivery status.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Packages'>Packages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>PackageName</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>SentBy</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>SentAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>SentToMFTS</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>MFTSSentAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>SentToSupplier</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>SupplierSentAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>ReceivedBySupplier</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>ReceivedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>FailedToReceive</b></td><td class='mono'>bit</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>FailedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>SupplierName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>Comments</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>17</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>18</td><td class='mono'><b>ExportFileName</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>19</td><td class='mono'><b>ExportedAtLocale</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PackageE__3214EC0778F0468D</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_ExchStatus_PackageId</td><td class='mono'>PackageId</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_ExchStatus_SentAt</td><td class='mono'>SentAt</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>Supplier Packages (SDDP)</h3>
+<div class='card' id='t-SupplierPackages' data-t='supplierpackages'><h2>SupplierPackages</h2>
+<div class='desc'>SDDP - Supplier Digital Data Package (name SDDP-#########).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>SeqNo</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>Name</b></td><td class='mono'>varchar(14)</td><td>yes</td><td class='mono'>(&#39;SDDP-&#39;+right(&#39;000000000&#39;+CONVERT([varchar](9),[SeqNo]),(9)))</td><td><span class='tag cp'>COMPUTED</span></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Title</b></td><td class='mono'>nvarchar(200)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Revision</b></td><td class='mono'>nvarchar(20)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;A&#39;)</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Owner</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>PackageFileName</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>SourceFiles</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>ManifestFiles</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>ConsumingApp</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>Sender</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>ImportStatus</b></td><td class='mono'>nvarchar(30)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(&#39;Pending&#39;)</td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>RejectionComment</b></td><td class='mono'>nvarchar(1000)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>15</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>17</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>18</td><td class='mono'><b>ProgramId</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>19</td><td class='mono'><b>ReviewType</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Supplier__3214EC07537B1D80</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_SupPkg_CreatedAt</td><td class='mono'>CreatedAt</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>IX_SupPkg_ImportStatus</td><td class='mono'>ImportStatus</td><td>INDEX - nonclustered</td></tr>
+<tr><td class='mono'>UQ__Supplier__737584F618624A25</td><td class='mono'>Name</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-SupplierPackageFiles'>SupplierPackageFiles</a></td><td class='mono'>SupplierPackageId -&gt; Id</td><td>cascade</td></tr>
+<tr><td><a class='ref' href='#t-SupplierPackageHistory'>SupplierPackageHistory</a></td><td class='mono'>SupplierPackageId -&gt; Id</td><td>cascade</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-SupplierPackageFiles' data-t='supplierpackagefiles'><h2>SupplierPackageFiles</h2>
+<div class='desc'>Files of an SDDP.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>SupplierPackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-SupplierPackages'>SupplierPackages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>FileName</b></td><td class='mono'>nvarchar(255)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>FilePath</b></td><td class='mono'>nvarchar(1000)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>FileSize</b></td><td class='mono'>bigint</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>FileFormat</b></td><td class='mono'>nvarchar(50)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>UploadedBy</b></td><td class='mono'>uniqueidentifier</td><td>yes</td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-Users'>Users.Id</a></td></tr>
+<tr><td>8</td><td class='mono'><b>UploadedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Supplier__3214EC075EDDC2CC</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_SupPkgFiles_SupPkgId</td><td class='mono'>SupplierPackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-SupplierPackageHistory' data-t='supplierpackagehistory'><h2>SupplierPackageHistory</h2>
+<div class='desc'>SDDP activity log.</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>bigint</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag pk'>PK</span><span class='tag id'>IDENTITY</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>SupplierPackageId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-SupplierPackages'>SupplierPackages.Id</a> <span style='color:#999'>(on delete cascade)</span></td></tr>
+<tr><td>3</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Detail</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>UserName</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__Supplier__3214EC07FAC48428</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>IX_SupHist_PkgId</td><td class='mono'>SupplierPackageId</td><td>INDEX - nonclustered</td></tr>
+</table>
+</div></div>
+<h3 class='areah'>PLM Environments</h3>
+<div class='card' id='t-PLMEnvironments' data-t='plmenvironments'><h2>PLMEnvironments</h2>
+<div class='desc'>3DX / MBSE servers (seeded from application.properties).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>ServerName</b></td><td class='mono'>nvarchar(100)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>3</td><td class='mono'><b>ServerUrl</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>PassportUrl</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Platform</b></td><td class='mono'>nvarchar(100)</td><td>yes</td><td class='mono'>(&#39;3DEXPERIENCE&#39;)</td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>Status</b></td><td class='mono'>nvarchar(20)</td><td>yes</td><td class='mono'>(&#39;Active&#39;)</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>Description</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>LastActivityAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>InactiveSince</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>UpdatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>ServiceName</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>ServiceSecret</b></td><td class='mono'>nvarchar(500)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PLMEnvir__3214EC07E4C66E96</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+<tr><td class='mono'>UQ__PLMEnvir__97BAE5EBD5484378</td><td class='mono'>ServerName</td><td>UNIQUE - nonclustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-PackagePLMEnvironments'>PackagePLMEnvironments</a></td><td class='mono'>PLMEnvironmentId -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PurgeHistory'>PurgeHistory</a></td><td class='mono'>PLMEnvironmentId -&gt; Id</td><td>no_action</td></tr>
+<tr><td><a class='ref' href='#t-PurgeRequests'>PurgeRequests</a></td><td class='mono'>PLMEnvironmentId -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PurgeRequests' data-t='purgerequests'><h2>PurgeRequests</h2>
+<div class='desc'>Legacy per-environment purge (no longer used).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-PLMEnvironments'>PLMEnvironments.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>RequestType</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>4</td><td class='mono'><b>Status</b></td><td class='mono'>nvarchar(30)</td><td>yes</td><td class='mono'>(&#39;Pending&#39;)</td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>InactiveDays</b></td><td class='mono'>int</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>DDPCount</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>SDDPCount</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>ExtendedDays</b></td><td class='mono'>int</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>ApprovedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>10</td><td class='mono'><b>ApprovedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>11</td><td class='mono'><b>ApproverComments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>12</td><td class='mono'><b>CancelledBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>13</td><td class='mono'><b>CancelledAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>14</td><td class='mono'><b>CancelComments</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>15</td><td class='mono'><b>EmailSentAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>16</td><td class='mono'><b>PurgeExecutedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>17</td><td class='mono'><b>CreatedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'>(&#39;SYSTEM&#39;)</td><td></td><td></td></tr>
+<tr><td>18</td><td class='mono'><b>CreatedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PurgeReq__3214EC073F4E7533</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+<h4>Referenced by</h4><table><tr><th>Table</th><th>Column</th><th>On delete</th></tr>
+<tr><td><a class='ref' href='#t-PurgeHistory'>PurgeHistory</a></td><td class='mono'>PurgeRequestId -&gt; Id</td><td>no_action</td></tr>
+</table>
+</div></div>
+<div class='card' id='t-PurgeHistory' data-t='purgehistory'><h2>PurgeHistory</h2>
+<div class='desc'>Legacy per-environment purge history (no longer used).</div>
+<div class='sub'><h4>Columns</h4><table><tr><th>#</th><th>Column</th><th>Type</th><th>Null</th><th>Default / Computed</th><th>Keys</th><th>References</th></tr>
+<tr><td>1</td><td class='mono'><b>Id</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'>(newid())</td><td><span class='tag pk'>PK</span></td><td></td></tr>
+<tr><td>2</td><td class='mono'><b>PurgeRequestId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-PurgeRequests'>PurgeRequests.Id</a></td></tr>
+<tr><td>3</td><td class='mono'><b>PLMEnvironmentId</b></td><td class='mono'>uniqueidentifier</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td><span class='tag fk'>FK</span></td><td><a class='ref' href='#t-PLMEnvironments'>PLMEnvironments.Id</a></td></tr>
+<tr><td>4</td><td class='mono'><b>Action</b></td><td class='mono'>nvarchar(50)</td><td><span class='nn'>NOT NULL</span></td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>5</td><td class='mono'><b>Detail</b></td><td class='mono'>nvarchar(max)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>6</td><td class='mono'><b>DDPsDeleted</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>7</td><td class='mono'><b>SDDPsDeleted</b></td><td class='mono'>int</td><td>yes</td><td class='mono'>((0))</td><td></td><td></td></tr>
+<tr><td>8</td><td class='mono'><b>PerformedBy</b></td><td class='mono'>nvarchar(255)</td><td>yes</td><td class='mono'></td><td></td><td></td></tr>
+<tr><td>9</td><td class='mono'><b>PerformedAt</b></td><td class='mono'>datetime2</td><td>yes</td><td class='mono'>(getutcdate())</td><td></td><td></td></tr>
+</table>
+<h4>Indexes</h4><table><tr><th>Name</th><th>Columns</th><th>Type</th></tr>
+<tr><td class='mono'>PK__PurgeHis__3214EC07E74324B0</td><td class='mono'>Id</td><td>PRIMARY KEY - clustered</td></tr>
+</table>
+</div></div>
+</main></div>
+<script>
+// Fit a diagram to the page width (true) or show it at its natural size with sideways scroll (false)
+function erFit(id, fit) {
+  var box = document.getElementById(id);
+  if (!box) return;
+  var svg = box.querySelector("svg");
+  if (!svg) return;
+  if (fit) {
+    svg.style.width = "100%";
+    svg.style.maxWidth = "100%";
+    svg.style.height = "auto";
+    box.classList.remove("full");
+  } else {
+    var vb = svg.viewBox && svg.viewBox.baseVal;
+    svg.style.width = vb && vb.width ? vb.width + "px" : "";
+    svg.style.maxWidth = "none";
+    svg.style.height = vb && vb.height ? vb.height + "px" : "";
+    box.classList.add("full");
+  }
+}
+function greyExternal() {
+  // Tables from other areas are listed in a "%% external:" comment in each diagram source
+  document.querySelectorAll(".er").forEach(function (box) {
+    var src = box.getAttribute("data-external") || "";
+    if (!src) return;
+    var names = src.split(",").map(function (s) { return s.trim(); });
+    box.querySelectorAll("g.entity, g[id^='entity-']").forEach(function (g) {
+      var label = (g.querySelector("text, .label") || {}).textContent || "";
+      names.forEach(function (n) {
+        if (label.trim() === n) g.classList.add("ext");
+      });
+    });
+  });
+}
+if (window.mermaid) {
+  mermaid.initialize({ startOnLoad: false, theme: "default", er: { useMaxWidth: true }, maxTextSize: 200000 });
+  mermaid.run({ querySelector: ".mermaid" }).then(function () {
+    document.querySelectorAll(".er").forEach(function (b) { erFit(b.id, true); });
+    greyExternal();
+  });
+}
+function filt(v) {
+  v = v.toLowerCase();
+  document.querySelectorAll("[data-t]").forEach(function (e) {
+    e.style.display = (!v || e.dataset.t.indexOf(v) >= 0) ? "" : "none";
+  });
+}
+</script><!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>
+

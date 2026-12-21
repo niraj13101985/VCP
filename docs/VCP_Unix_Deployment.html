@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>VCP - Unix Server Deployment Guide</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1f2933;line-height:1.5}
+header{background:#003c5a;color:#fff;padding:18px 32px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:20px 32px 60px}
+nav{background:#fff;border:1px solid #d9e0e8;border-radius:6px;padding:10px 16px;margin-bottom:18px;font-size:13px}
+nav a{margin-right:14px;color:#005685;text-decoration:none}nav a:hover{text-decoration:underline}
+section{background:#fff;border:1px solid #d9e0e8;border-radius:6px;padding:14px 22px 18px;margin-bottom:18px}
+h2{font-size:18px;color:#003c5a;border-bottom:2px solid #005685;padding-bottom:4px;margin-top:6px}
+h3{font-size:14px;margin:16px 0 4px;color:#1f2933}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+th{background:#003c5a;color:#fff;text-align:left;padding:6px 10px}
+td{border:1px solid #d9e0e8;padding:6px 10px;vertical-align:top}
+tr:nth-child(even) td{background:#f7f9fb}
+pre{background:#10202c;color:#e6edf3;padding:10px 14px;border-radius:5px;overflow-x:auto;font-size:12.5px;margin:6px 0}
+code{background:#eef2f7;padding:1px 5px;border-radius:3px;font-size:12.5px}
+pre code{background:none;padding:0}
+.warn{background:#fff4e5;border-left:5px solid #ef6c00;padding:8px 14px;margin:10px 0;border-radius:3px;font-size:13px}
+.note{background:#e8f1fb;border-left:5px solid #005685;padding:8px 14px;margin:10px 0;border-radius:3px;font-size:13px}
+.step{display:inline-block;background:#005685;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;margin-right:8px}
+.ck{list-style:none;padding-left:0}.ck li:before{content:"\2610  ";color:#005685}
+</style></head><body>
+<header><h1>VCP Supplier Collaboration - Unix Server Deployment Guide</h1>
+<p>Spring Boot backend (port 3001) + Vue / Vite frontend (static files) behind nginx. Paths use <code>/opt/vcp</code>; change them to suit your server.</p></header>
+<main>
+<nav><a href="#overview">Overview</a><a href="#prereq">1. Pre-requisites</a><a href="#changes">2. Code changes needed first</a><a href="#build">3. Build</a><a href="#install">4. Install on server</a><a href="#config">5. Configure</a><a href="#db">6. Database</a><a href="#service">7. Backend service</a><a href="#nginx">8. nginx</a><a href="#verify">9. Verify</a><a href="#update">10. Update / rollback</a><a href="#trouble">11. Troubleshooting</a></nav>
+
+<section id="overview"><h2>Overview</h2>
+<table><tr><th>Part</th><th>What it is</th><th>Runs as</th></tr>
+<tr><td>Backend</td><td>Spring Boot 3.2.12, Java 21, Gradle. One executable jar. Listens on <code>3001</code>.</td><td>systemd service <code>vcp-backend</code></td></tr>
+<tr><td>Frontend</td><td>Vue 3 + Vuetify, built by Vite into <code>dist/</code> (static files).</td><td>nginx serves the files and proxies <code>/api/*</code> to the backend</td></tr>
+<tr><td>Database</td><td>Microsoft SQL Server, database <code>jbdta_vcp</code> (not on the Unix server).</td><td>Existing DB server</td></tr>
+<tr><td>Cron jobs</td><td>SDDP inbound (SFTP), MFTS export, MFTS email reader. Started by the backend itself, they are Java sources under <code>READ_INBOND_SDDP_CRON_JOB</code>, <code>MFTS_CRON_JOB</code>, <code>READ_MFTS_EMAILS_CRON_JOB</code>.</td><td>Child processes of the backend</td></tr>
+<tr><td>CAD converter</td><td><code>scripts/cad_to_gltf.py</code> (Python + OpenCascade) for STEP to glTF in CAD Viewer / Compare.</td><td>Child process of the backend</td></tr></table></section>
+
+<section id="prereq"><h2>1. Pre-requisites</h2>
+<h3>1.1 Server</h3>
+<table><tr><th>Item</th><th>Requirement</th></tr>
+<tr><td>OS</td><td>64-bit Linux (RHEL / Rocky 8+, Ubuntu 20.04+ or similar) with <code>systemd</code></td></tr>
+<tr><td>Resources</td><td>4 vCPU, 8 GB RAM minimum (the backend is tuned for 500 worker threads; size up for many users). Disk: 20 GB plus space for uploaded packages in the store path.</td></tr>
+<tr><td>Service account</td><td>Non-root user, for example <code>vcp</code>, owning <code>/opt/vcp</code></td></tr>
+<tr><td>Root / sudo</td><td>Needed once for installing packages, systemd and nginx</td></tr></table>
+
+<h3>1.2 Software</h3>
+<table><tr><th>Software</th><th>Version</th><th>Used for</th><th>Check</th></tr>
+<tr><td>JDK</td><td>21 (the build requires the Java 21 toolchain)</td><td>Build and run backend, compile cron jobs (<code>javac</code> must exist, so a JDK, not a JRE)</td><td><code>java -version; javac -version</code></td></tr>
+<tr><td>Node.js + npm</td><td>20 LTS or newer</td><td>Build frontend only (can be done on a build machine)</td><td><code>node -v; npm -v</code></td></tr>
+<tr><td>nginx</td><td>1.18+</td><td>Serves the UI, proxies the API, terminates TLS</td><td><code>nginx -v</code></td></tr>
+<tr><td>Python 3</td><td>3.10 to 3.12 with <code>cadquery-ocp</code></td><td>CAD Viewer / Compare (STEP conversion). Optional if you do not use CAD features.</td><td><code>python3 -c "import OCP"</code></td></tr>
+<tr><td>Git, unzip, curl</td><td>any</td><td>Fetch code, test endpoints</td><td><code>git --version</code></td></tr></table>
+
+<h3>1.3 Network access from the server</h3>
+<table><tr><th>To</th><th>Port</th><th>Purpose</th></tr>
+<tr><td>SQL Server host</td><td>TCP 1433</td><td>Database</td></tr>
+<tr><td>SMTP relay (<code>relay.boeing.com</code>)</td><td>TCP 25</td><td>Approval, rejection and purge emails</td></tr>
+<tr><td>3DEXPERIENCE servers (3DPassport, 3DSpace)</td><td>TCP 443 (or as configured)</td><td>PLM search, generate, check-in</td></tr>
+<tr><td>SFTP host for SDDP inbound</td><td>TCP 22</td><td>SDDP import cron job</td></tr>
+<tr><td>MFTS / mail server</td><td>as configured</td><td>MFTS export and email status cron jobs</td></tr>
+<tr><td>Cameo / MBSE server</td><td>as configured</td><td>MBSE search</td></tr></table>
+<h3>Inbound to the server</h3>
+<table><tr><th>Port</th><th>From</th><th>Purpose</th></tr>
+<tr><td>443 (or 80)</td><td>All users</td><td>nginx: UI and API</td></tr>
+<tr><td>3001</td><td>3DEXPERIENCE / NAF server only</td><td>Check-in callback (<code>vcp.checkin.callback-base-url</code>). Open only to that host, or route it through nginx.</td></tr></table>
+
+<h3>1.4 Information to collect before you start</h3>
+<ul class="ck">
+<li>Server host name or IP users will browse to (needed for CORS and email links)</li>
+<li>CA-signed TLS certificate and key for that host name (the development certificate is self-signed and not for production)</li>
+<li>SQL Server host, a SQL login with rights on <code>jbdta_vcp</code> (see section 2, item 3)</li>
+<li>A new random JWT secret, 64 characters or more</li>
+<li>SMTP relay host and the sender address</li>
+<li>SFTP host, user and private key for the SDDP inbound job</li>
+<li>The 3DX environment files for each program (<code>config/program-environments/*_Environment.properties</code>)</li>
+<li>The 3DX ENOVIA jars in <code>vcp-local-auth-backend/lib</code> (listed in <code>build.gradle</code>) and the Aspose licence, if you hold one</li>
+</ul></section>
+
+<section id="changes"><h2>2. Code changes needed first</h2>
+<div class="warn"><b>The application was built and run on Windows.</b> The items below are Windows-only in the current code and will fail on Unix until changed. Nothing here has been changed yet. Plan them as a small piece of work and test on a Unix test server before go-live.</div>
+<table><tr><th>#</th><th>Where</th><th>Problem</th><th>Change</th></tr>
+<tr><td>1</td><td><code>common/JavaProcessRunner.java</code> and <code>supplier/SupplierService.java</code> (about line 1068)</td><td>Cron jobs are started with <code>cmd.exe /c</code>, <code>cd /d</code> and a <code>;</code> classpath separator.</td><td>Use <code>/bin/sh -c</code>, <code>cd</code> and <code>:</code> (or <code>File.pathSeparator</code>). Detect the OS with <code>System.getProperty("os.name")</code>.</td></tr>
+<tr><td>2</td><td><code>packages/PackageFileController.java</code>, <code>cameo/CameoGraphController.java</code></td><td>Hard-coded <code>C:/VCP_3DX_Widget_Code/...</code> for <code>CameoData</code> and <code>scripts/cad_to_gltf.py</code>, and a Windows Python path in <code>findPython()</code>.</td><td>Read these paths from <code>vcp.*</code> properties. Keep <code>python3</code> as the candidate.</td></tr>
+<tr><td>3</td><td><code>application.properties</code></td><td><code>integratedSecurity=true</code> is Windows authentication. It needs the Windows <code>mssql-jdbc_auth</code> DLL and does not work on Linux as is.</td><td>Use a SQL login: <code>jdbc:sqlserver://HOST:1433;databaseName=jbdta_vcp;user=...;password=...;encrypt=true;trustServerCertificate=false</code>, with the password supplied by an environment variable. Kerberos is the alternative if your DBA requires it.</td></tr>
+<tr><td>4</td><td><code>application.properties</code></td><td>All <code>vcp.*-path</code> values start with <code>C:/</code>.</td><td>No code change. Override them in the external config file in section 5.</td></tr>
+<tr><td>5</td><td><code>package.json</code></td><td><code>AnalyticsView.vue</code> imports <code>html2canvas</code>, but it is not listed. It is installed only as an optional dependency of <code>jspdf</code>.</td><td>Run <code>npm install html2canvas</code> so a clean <code>npm ci</code> on the build machine keeps the PDF export working.</td></tr>
+<tr><td>6</td><td><code>.gitignore</code>d <code>certs/ssl.properties</code></td><td>Holds development keystore passwords and <code>https</code> URLs.</td><td>Do not copy it to production. Use the production settings in section 5.</td></tr></table></section>
+
+<section id="build"><h2>3. Build</h2>
+<p>Build on a machine with JDK 21 and Node 20 (a build server or your PC), then copy the results to the server.</p>
+<h3><span class="step">1</span>Backend jar</h3>
+<pre><code>cd vcp-local-auth-backend
+chmod +x gradlew
+./gradlew clean bootJar -x test
+ls build/libs/        # vcp-local-auth-backend-1.0.0.jar</code></pre>
+<div class="note">The build needs the ENOVIA jars in <code>vcp-local-auth-backend/lib</code> (<code>flatDir</code>) and internet access to Maven Central and <code>releases.aspose.com</code> for the other libraries.</div>
+<h3><span class="step">2</span>Frontend</h3>
+<pre><code>cd vue-dashboard
+npm ci
+npm install html2canvas      # see section 2, item 5
+npm run build                # output in dist/</code></pre></section>
+
+<section id="install"><h2>4. Install on the server</h2>
+<h3><span class="step">1</span>Create the user and folders (as root)</h3>
+<pre><code>useradd --system --create-home --shell /bin/bash vcp
+mkdir -p /opt/vcp/{backend,web,data,logs,config}
+mkdir -p /opt/vcp/data/{StorePath,xsdFiles,xsdFilesMDzip,boeingLogo,CameoData,localInbondFolder,localOutbondFolder}
+mkdir -p /opt/vcp/data/{logsImport,logsExport,logsMFTSEmails}
+mkdir -p /opt/vcp/backend/{certs,config/program-environments}
+chown -R vcp:vcp /opt/vcp</code></pre>
+<h3><span class="step">2</span>Copy the files (from the build machine)</h3>
+<pre><code># backend jar
+scp vcp-local-auth-backend/build/libs/vcp-local-auth-backend-1.0.0.jar  vcp@SERVER:/opt/vcp/backend/vcp-backend.jar
+# program environment files
+scp vcp-local-auth-backend/config/program-environments/*  vcp@SERVER:/opt/vcp/backend/config/program-environments/
+# frontend
+scp -r dist/*  vcp@SERVER:/opt/vcp/web/
+# folders the backend reads at run time
+scp -r lib READ_INBOND_SDDP_CRON_JOB MFTS_CRON_JOB READ_MFTS_EMAILS_CRON_JOB scripts xsdFiles xsdFilesMDzip boeingLogo  vcp@SERVER:/opt/vcp/data/
+# SFTP private key for the SDDP job
+scp JAR_FILE/jbdtasvc_dev001.pem  vcp@SERVER:/opt/vcp/data/
+ssh vcp@SERVER "chmod 600 /opt/vcp/data/jbdtasvc_dev001.pem"</code></pre>
+<h3><span class="step">3</span>Install the OS packages (as root)</h3>
+<pre><code># RHEL / Rocky
+dnf install -y java-21-openjdk-devel nginx python3 python3-pip unzip curl
+# Ubuntu
+apt install -y openjdk-21-jdk nginx python3 python3-pip unzip curl
+
+# CAD Viewer / Compare (optional)
+pip3 install cadquery-ocp
+sudo -u vcp python3 -c "import OCP; print('OCP ok')"</code></pre></section>
+
+<section id="config"><h2>5. Configure</h2>
+<p>Keep production settings outside the jar. Create <code>/opt/vcp/backend/application-prod.properties</code>. Spring loads it over the built-in values.</p>
+<pre><code># ---- server / proxy ----
+server.port=3001
+server.address=127.0.0.1                 # only nginx talks to the backend
+server.forward-headers-strategy=framework
+
+# ---- database (SQL login, password from the environment) ----
+spring.datasource.url=jdbc:sqlserver://DBHOST:1433;databaseName=jbdta_vcp;encrypt=true;trustServerCertificate=false
+spring.datasource.username=vcp_app
+spring.datasource.password=${VCP_DB_PASSWORD}
+
+# ---- security ----
+vcp.jwt.secret=${VCP_JWT_SECRET}
+vcp.checkin.api-key=${VCP_CHECKIN_API_KEY:}
+
+# ---- URLs (must match what users type in the browser) ----
+vcp.frontend-url=https://vcp.example.com
+vcp.cors.allowed-origins=https://vcp.example.com
+vcp.internal-api-url=http://127.0.0.1:3001/api/local-auth
+vcp.checkin.callback-base-url=https://vcp.example.com
+vcp.rate-limit.trust-forwarded-for=true     # nginx sets X-Forwarded-For
+
+# ---- mail ----
+spring.mail.host=relay.boeing.com
+spring.mail.port=25
+vcp.email.from=vcp-noreply@boeing.com
+
+# ---- folders ----
+vcp.file-storage.store-path=/opt/vcp/data/StorePath
+vcp.xsdFiles-path=/opt/vcp/data/xsdFiles
+vcp.xsdFilesMDzip-path=/opt/vcp/data/xsdFilesMDzip
+vcp.boeingLogo-path=/opt/vcp/data/boeingLogo
+vcp.cron.lib-path=/opt/vcp/data/lib
+vcp.mfts.outbound-path=/opt/vcp/data/localOutbondFolder
+vcp.mfts.cron-job-path=/opt/vcp/data/MFTS_CRON_JOB
+vcp.mfts.cron-job-log-path=/opt/vcp/data/logsExport
+vcp.mfts-email.cron-job-path=/opt/vcp/data/READ_MFTS_EMAILS_CRON_JOB
+vcp.mfts-email.log-path=/opt/vcp/data/logsMFTSEmails
+vcp.sddp.inbound-path=/opt/vcp/data/localInbondFolder
+vcp.sddp.cron-job-path=/opt/vcp/data/READ_INBOND_SDDP_CRON_JOB
+vcp.sddp.log-path=/opt/vcp/data/logsImport
+vcp.sddp.sftp.key-path=/opt/vcp/data/jbdtasvc_dev001.pem
+vcp.programs.env-config-dir=config/program-environments</code></pre>
+<h3>Secrets file</h3>
+<p>Put secrets in an environment file that only the service account can read. Do not put them in the properties file or in git.</p>
+<pre><code>cat &gt; /etc/vcp.env &lt;&lt;'EOF'
+VCP_DB_PASSWORD=change-me
+VCP_JWT_SECRET=paste-a-random-string-of-64-or-more-characters
+VCP_CHECKIN_API_KEY=
+EOF
+chown root:vcp /etc/vcp.env ; chmod 640 /etc/vcp.env
+
+# generate a JWT secret
+openssl rand -base64 64 | tr -d '\n'</code></pre>
+<div class="warn">The built-in default <code>vcp.jwt.secret</code> is a placeholder. A server running with it accepts forged tokens. Always set your own.</div></section>
+
+<section id="db"><h2>6. Database</h2>
+<ol>
+<li>Ask the DBA for the database <code>jbdta_vcp</code> and a SQL login (for example <code>vcp_app</code>) with read, write and DDL rights on it.</li>
+<li>Create the tables with the schema script from the repository:
+<pre><code>sqlcmd -S DBHOST -d jbdta_vcp -U vcp_app -P '...' -I -i vcp-local-auth-backend/db/jbdta_vcp_schema.sql</code></pre>
+The <code>-I</code> flag (quoted identifiers) is required, otherwise updates on tables with indexed views fail.</li>
+<li>On first start the backend adds missing permission keys itself (<code>PermissionSeeder</code>) and creates programs from the environment files.</li>
+<li>Create the first <b>sysadmin</b> user (register through the UI, then set the role in the database or ask the previous administrator to export users from the old system).</li>
+<li>To carry over data from the existing system, restore a backup of <code>jbdta_vcp</code> instead of running the schema script, and copy the old <code>StorePath</code> folder to <code>/opt/vcp/data/StorePath</code>.</li></ol></section>
+
+<section id="service"><h2>7. Backend service (systemd)</h2>
+<p>Create <code>/etc/systemd/system/vcp-backend.service</code>:</p>
+<pre><code>[Unit]
+Description=VCP Supplier Collaboration backend
+After=network.target
+
+[Service]
+User=vcp
+Group=vcp
+WorkingDirectory=/opt/vcp/backend
+EnvironmentFile=/etc/vcp.env
+ExecStart=/usr/bin/java -Xms1g -Xmx4g \
+  -Dspring.config.additional-location=file:/opt/vcp/backend/application-prod.properties \
+  -jar /opt/vcp/backend/vcp-backend.jar
+Restart=on-failure
+RestartSec=10
+SuccessExitStatus=143
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+<pre><code>systemctl daemon-reload
+systemctl enable --now vcp-backend
+systemctl status vcp-backend
+journalctl -u vcp-backend -f          # watch start-up, Ctrl+C to leave</code></pre>
+<div class="note"><code>WorkingDirectory</code> matters: <code>config/program-environments</code> and <code>certs/ssl.properties</code> are resolved from it.</div></section>
+
+<section id="nginx"><h2>8. nginx (UI, API proxy, TLS)</h2>
+<p>Copy your certificate and key to <code>/etc/nginx/certs/</code>, then create <code>/etc/nginx/conf.d/vcp.conf</code>:</p>
+<pre><code>server {
+    listen 80;
+    server_name vcp.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name vcp.example.com;
+
+    ssl_certificate     /etc/nginx/certs/vcp.crt;
+    ssl_certificate_key /etc/nginx/certs/vcp.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    root /opt/vcp/web;
+    index index.html;
+    client_max_body_size 0;               # large 3DXML / STEP / ZIP uploads
+
+    location / {
+        try_files $uri $uri/ /index.html;   # Vue router (single-page app)
+    }
+
+    location ~ ^/(api/local-auth|api/auth|api/health|config) {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 1800s;           # long uploads and CAD conversion
+        proxy_request_buffering off;
+    }
+
+    location /api/proxy {                    # 3DX proxy
+        proxy_pass http://127.0.0.1:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    location /api/local-auth/events/stream { # live updates (server-sent events)
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 24h;
+    }
+}</code></pre>
+<pre><code>nginx -t && systemctl enable --now nginx && systemctl reload nginx</code></pre>
+<p>SELinux (RHEL / Rocky): allow nginx to reach the backend with <code>setsebool -P httpd_can_network_connect 1</code>, and label <code>/opt/vcp/web</code> with <code>chcon -R -t httpd_sys_content_t /opt/vcp/web</code>.</p>
+<p>Firewall: <code>firewall-cmd --permanent --add-service=http --add-service=https &amp;&amp; firewall-cmd --reload</code></p></section>
+
+<section id="verify"><h2>9. Verify</h2>
+<table><tr><th>#</th><th>Check</th><th>Expected</th></tr>
+<tr><td>1</td><td><code>systemctl status vcp-backend</code></td><td>active (running). The log shows "Started ... Application" and no SQL error.</td></tr>
+<tr><td>2</td><td><code>curl -s http://127.0.0.1:3001/api/health</code></td><td>OK response from the backend</td></tr>
+<tr><td>3</td><td><code>curl -sk https://vcp.example.com/api/health</code></td><td>Same response through nginx</td></tr>
+<tr><td>4</td><td>Open <code>https://vcp.example.com</code> in a browser</td><td>Login page, no certificate warning</td></tr>
+<tr><td>5</td><td>Log in as sysadmin, choose the program</td><td>Dashboard loads with counts</td></tr>
+<tr><td>6</td><td>Create a DDP, upload a file, create an approval route</td><td>Email arrives, state changes show in the workflow</td></tr>
+<tr><td>7</td><td>Open CAD Viewer with a STEP file</td><td>Model displays (tests Python / OCP)</td></tr>
+<tr><td>8</td><td>Analytics page, then PDF export</td><td>PDF downloads</td></tr>
+<tr><td>9</td><td>Analytics, Background Job Health</td><td>SDDP Inbound Import and MFTS Email Status show OK (when enabled)</td></tr>
+<tr><td>10</td><td>Browser developer tools, Network, live-update stream</td><td><code>events/stream</code> stays open (not 502 / 504)</td></tr></table></section>
+
+<section id="update"><h2>10. Update and rollback</h2>
+<h3>Update</h3>
+<pre><code># backend
+cp /opt/vcp/backend/vcp-backend.jar /opt/vcp/backend/vcp-backend.jar.$(date +%F)    # keep the old one
+scp new-build.jar vcp@SERVER:/opt/vcp/backend/vcp-backend.jar
+systemctl restart vcp-backend
+
+# frontend
+mv /opt/vcp/web /opt/vcp/web.$(date +%F)
+mkdir /opt/vcp/web ; scp -r dist/* vcp@SERVER:/opt/vcp/web/</code></pre>
+<h3>Rollback</h3>
+<pre><code>cp /opt/vcp/backend/vcp-backend.jar.YYYY-MM-DD /opt/vcp/backend/vcp-backend.jar
+systemctl restart vcp-backend
+rm -rf /opt/vcp/web ; mv /opt/vcp/web.YYYY-MM-DD /opt/vcp/web</code></pre>
+<p>Back up before each release: the <code>jbdta_vcp</code> database and <code>/opt/vcp/data/StorePath</code>. Database changes are not reversed by rolling back the jar.</p></section>
+
+<section id="trouble"><h2>11. Troubleshooting</h2>
+<table><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+<tr><td>Backend stops at start-up with a SQL login error</td><td>Wrong URL or password, or <code>integratedSecurity=true</code> still set</td><td>Section 2 item 3 and section 5</td></tr>
+<tr><td>Browser: CORS error or login loops</td><td><code>vcp.cors.allowed-origins</code> does not match the URL in the address bar</td><td>Set it to exactly <code>https://your-host</code>, restart</td></tr>
+<tr><td>502 Bad Gateway from nginx</td><td>Backend not running, or SELinux blocks nginx</td><td><code>systemctl status vcp-backend</code>; <code>setsebool -P httpd_can_network_connect 1</code></td></tr>
+<tr><td>Refreshing a page gives 404</td><td>Missing <code>try_files ... /index.html</code></td><td>Section 8</td></tr>
+<tr><td>Upload fails or times out</td><td><code>client_max_body_size</code> or <code>proxy_read_timeout</code> too low</td><td>Section 8 values</td></tr>
+<tr><td>Live updates do not refresh the lists</td><td>nginx buffers the event stream</td><td>Use the <code>events/stream</code> block in section 8</td></tr>
+<tr><td>Cron jobs show "Failed" or never run</td><td>The <code>cmd.exe</code> code was not changed (section 2 item 1), wrong folder, or no <code>javac</code></td><td>Check <code>logsImport</code>, <code>logsExport</code>, <code>logsMFTSEmails</code> and <code>javac -version</code></td></tr>
+<tr><td>CAD Viewer: "Python converter script not found"</td><td>Hard-coded <code>C:\</code> path (section 2 item 2) or OCP not installed</td><td>Fix the path, run <code>pip3 install cadquery-ocp</code></td></tr>
+<tr><td>Emails not sent</td><td>Server cannot reach the SMTP relay</td><td><code>nc -vz relay.boeing.com 25</code>; ask the network team to allow the server</td></tr>
+<tr><td>3DX search fails</td><td>Server cannot reach 3DPassport / 3DSpace, or missing 3DX CA certificate in the Java trust store</td><td><code>curl -v</code> the 3DX URL; import the CA with <code>keytool -importcert -cacerts</code></td></tr></table></section>
+</main></body></html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VCP - Full Architecture with Database Connections</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#eef1f6;color:#1f2933}
+header{background:#0033a0;color:#fff;padding:18px 32px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:1500px;margin:0 auto;padding:20px}
+.layer{border-radius:10px;padding:10px 14px 14px;margin-bottom:8px;border:2px solid}
+.layer>h2{margin:0 0 8px;font-size:15px;letter-spacing:.5px;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.blk{flex:1 1 170px;min-width:150px;border-radius:7px;padding:8px 10px;color:#fff;font-size:12.5px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.blk b{display:block;font-size:13.5px;margin-bottom:3px}
+.blk small{display:block;opacity:.92;line-height:1.35}
+.arrow{text-align:center;font-size:12px;font-weight:600;color:#33415c;padding:2px 0 4px}
+.arrow:before{content:"\25BC  ";color:#0033a0}.arrow.up:before{content:"\25B2  "}.arrow.both:before{content:"\25B2\25BC  "}
+/* layers */
+.l-user{background:#fff3e0;border-color:#fb8c00}.l-user .blk{background:#ef6c00}
+.l-fe{background:#e8f5e9;border-color:#2e7d32}.l-fe .blk{background:#2e7d32}.l-fe .blk.b2{background:#00897b}
+.l-sec{background:#fce4ec;border-color:#c2185b}.l-sec .blk{background:#c2185b}
+.l-be{background:#e3f2fd;border-color:#1565c0}.l-be .blk{background:#1565c0}.l-be .blk.b2{background:#5e35b1}.l-be .blk.b3{background:#00838f}
+.l-job{background:#fff8e1;border-color:#f9a825}.l-job .blk{background:#f9a825;color:#3e2f00}
+.l-db{background:#ede7f6;border-color:#4527a0}.l-db .blk{background:#4527a0}.l-db .blk.b2{background:#6a1b9a}.l-db .blk.b3{background:#283593}
+.l-fs{background:#efebe9;border-color:#5d4037}.l-fs .blk{background:#5d4037}
+.l-ext{background:#e0f7fa;border-color:#00838f}.l-ext .blk{background:#00695c}.l-ext .blk.b2{background:#0277bd}.l-ext .blk.b3{background:#ad1457}.l-ext .blk.b4{background:#37474f}
+.tbls{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.tbls span{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);border-radius:3px;padding:1px 6px;font-size:11px}
+section.card{background:#fff;border:1px solid #d5dbe3;border-radius:8px;padding:12px 18px;margin-top:18px}
+section.card h2{margin:0 0 8px;color:#0033a0;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #d5dbe3;padding:5px 9px;text-align:left;vertical-align:top}th{background:#e8eef9}
+.chip{display:inline-block;color:#fff;border-radius:3px;padding:0 7px;margin-right:4px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.mermaid{text-align:center}
+</style>
+<script src="lib/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,securityLevel:'loose',theme:'default'});</script>
+</head><body><!--VCPNAV--><style>#vcpnav{background:#001f66;padding:0 16px;display:flex;flex-wrap:wrap;align-items:center;font:14px Segoe UI,Arial,sans-serif;position:relative;z-index:9999}#vcpnav a{color:#cfd8ef;text-decoration:none;padding:10px 12px;display:inline-block}#vcpnav a:hover{background:#0033a0;color:#fff}#vcpnav a.cur{background:#fff;color:#0033a0;font-weight:600}#vcpnav a.home{color:#fff;font-weight:700;margin-right:10px;border-right:1px solid #3a56a0}#vcpdoc{background:#eef2fa;border-bottom:1px solid #cfd8e6;padding:6px 18px;font:12.5px Segoe UI,Arial,sans-serif;color:#33415c;display:flex;flex-wrap:wrap;gap:6px 22px}#vcpdoc b{color:#0033a0}#vcpgloss{max-width:1400px;margin:18px auto;padding:8px 18px;background:#fff;border:1px solid #cfd8e6;border-radius:8px;font:13px Segoe UI,Arial,sans-serif;color:#1f2933}#vcpgloss summary{cursor:pointer;font-weight:700;color:#0033a0;font-size:14px}#vcpgloss table{border-collapse:collapse;width:100%;margin-top:8px}#vcpgloss th,#vcpgloss td{border:1px solid #d5dbe3;padding:4px 9px;text-align:left;vertical-align:top}#vcpgloss th{background:#e8eef9;width:190px}</style><div id="vcpnav"><a class="home" href="index.html">VCP Documents</a><a href="VCP_Management_Summary.html">1. Management Summary</a><a href="VCP_Requirements.html">2. Requirements</a><a href="VCP_Architecture_Diagram.html">3. Architecture Diagram</a><a class="cur" href="VCP_Full_Architecture.html">4. Full Architecture</a><a href="VCP_DDP_Export_Flow.html">5. DDP Export Flow</a><a href="VCP_SDDP_Import_Flow.html">6. SDDP Import Flow</a><a href="jbdta_vcp_schema.html">7. DB Schema</a><a href="VCP_Path_To_Production.html">8. Path To Production</a><a href="VCP_HLD.html">9. HLD</a><a href="VCP_LLD.html">10. LLD</a><a href="VCP_API_Sequence_Flows.html">11. API Sequence Flows</a><a href="VCP_UI_Screens.html">12. UI Screens</a><a href="VCP_SLA_Exceptions_Security.html">13. SLA, Exceptions, Security</a></div><div id="vcpdoc"><span><b>Document:</b> Full Architecture</span><span><b>Version:</b> 1.3</span><span><b>Status:</b> Draft for engineering review</span><span><b>Date:</b> 2026-12-14</span><span><b>Owner:</b> VCP engineering team (named owner to be confirmed)</span></div><!--/VCPNAV-->
+<header><h1>VCP Supplier Collaboration - Full Architecture with Database Connections</h1><p>Users, frontend, security, backend modules, scheduled jobs, SQL Server database, file store and external systems. Arrows show the direction of calls.</p></header>
+<main>
+
+<div class="layer l-user"><h2>1. Users and clients</h2><div class="row">
+<div class="blk"><b>System administrator</b><small>Programs, groups, PLM environments, roles, purge</small></div>
+<div class="blk"><b>Program user</b><small>Creates and works DDP / SDDP packages in a program</small></div>
+<div class="blk"><b>Approver / notified user</b><small>Member of an approval or notify user group</small></div>
+<div class="blk"><b>Browser</b><small>Chrome / Edge on the corporate network</small></div>
+</div></div>
+<div class="arrow">HTTPS :5173 (page load, TLS 1.2 / 1.3)</div>
+
+<div class="layer l-fe"><h2>2. Frontend - Vue 3 + Vuetify + Vite (port 5173)</h2><div class="row">
+<div class="blk"><b>Login / Register</b><small>Local MS SQL login, default program JBDTA</small></div>
+<div class="blk"><b>Programs page</b><small>Programs I can access, group link, counts</small></div>
+<div class="blk"><b>Dashboard</b><small>KPI cards, package list, program switcher</small></div>
+<div class="blk"><b>Package dialogs</b><small>Create (single/multi, auto/manual), Details, PDF export</small></div>
+<div class="blk b2"><b>Generate page</b><small>3DXML / STEP export request</small></div>
+<div class="blk b2"><b>CAD viewer / MBSE graph</b><small>STEP/STP viewer, MBSE graph</small></div>
+<div class="blk b2"><b>Exchange / Inbox / Groups</b><small>MFTS, SDDP inbox, user groups</small></div>
+<div class="blk b2"><b>Admin views</b><small>Boeing Programs, PLM Environments</small></div>
+<div class="blk b2"><b>Composables</b><small>useAuthApi (JWT + X-Program-Id), useProgram, useLiveUpdates</small></div>
+</div></div>
+<div class="arrow both">REST + JWT + X-Program-Id (port 3001) &nbsp;|&nbsp; SSE stream / version polling</div>
+
+<div class="layer l-sec"><h2>3. Security and request pipeline (Spring Boot filters)</h2><div class="row">
+<div class="blk"><b>CORS</b><small>Allowed frontend origins</small></div>
+<div class="blk"><b>RateLimitConfig</b><small>Auth endpoints, 500 req/min</small></div>
+<div class="blk"><b>JwtAuthFilter</b><small>Validates JWT, checks Sessions row (revoked / expired)</small></div>
+<div class="blk"><b>ProgramContext</b><small>Program Active and user is a member (sysadmin exempt)</small></div>
+<div class="blk"><b>Check-in key check</b><small>X-VCP-Checkin-Key on NAF upload</small></div>
+<div class="blk"><b>ChangeEventInterceptor</b><small>Publishes a live-update topic after writes</small></div>
+</div></div>
+<div class="arrow">routes to controllers</div>
+
+<div class="layer l-be"><h2>4. Backend - Spring Boot 3.2 (vcp-local-auth-backend, port 3001)</h2><div class="row">
+<div class="blk"><b>Auth module</b><small>Register, login, logout, JWT, sessions, password reset</small></div>
+<div class="blk"><b>Program module</b><small>ProgramController, ProgramGroupService, ProgramPurgeService</small></div>
+<div class="blk"><b>Package module</b><small>PackageService, contents, linked environments, state transitions, approvals, history</small></div>
+<div class="blk"><b>Check-in module</b><small>PackageCheckinController, CheckinKeyProvider</small></div>
+<div class="blk b2"><b>3DX proxy</b><small>PlmSearchController (search, jbdta-get, jbdta-export), ThreeDxService per-call auth</small></div>
+<div class="blk b2"><b>MBSE proxy</b><small>MbseSearchController, basic auth</small></div>
+<div class="blk b2"><b>PLM Environment module</b><small>PLMEnvironmentController, seeding</small></div>
+<div class="blk b3"><b>Group module</b><small>GroupService / GroupController, owner-only edit</small></div>
+<div class="blk b3"><b>Exchange / Supplier</b><small>ExchangeService (MFTS), SupplierService (SDDP)</small></div>
+<div class="blk b3"><b>Live events</b><small>ChangeEventService, ticket, SSE stream, version</small></div>
+<div class="blk b3"><b>Analytics</b><small>AnalyticsService, read-only program figures</small></div>
+<div class="blk b3"><b>Chat</b><small>ChatService, presence + ChatMessages</small></div>
+<div class="blk b3"><b>SchemaMigrator</b><small>Adds newer tables / columns at start-up</small></div>
+</div></div>
+
+<div class="arrow both">scheduled triggers</div>
+<div class="layer l-job"><h2>5. Scheduled jobs</h2><div class="row">
+<div class="blk"><b>SddpInboundCronJob</b><small>SFTP import of supplier SDDP files, per-run log in logsImport</small></div>
+<div class="blk"><b>Program purge job</b><small>Daily, flags programs after 180 days</small></div>
+<div class="blk"><b>MFTS export / status</b><small>Outbound package export and status updates</small></div>
+</div></div>
+
+<div class="arrow both">JDBC (HikariCP pool 100) &nbsp;|&nbsp; file read / write</div>
+
+<div class="two">
+<div class="layer l-db"><h2>6. Database - SQL Server jbdta_vcp</h2><div class="row">
+<div class="blk"><b>Identity and access</b><small>Users, Roles, Permissions, Sessions, PasswordResetTokens, AuditLog</small>
+<div class="tbls"><span>Users</span><span>Roles</span><span>Permissions</span><span>Sessions</span><span>PasswordResetTokens</span><span>AuditLog</span></div></div>
+<div class="blk b2"><b>Programs</b><small>Programs, groups, members, purge</small>
+<div class="tbls"><span>Programs</span><span>ProgramUserGroups</span><span>ProgramUserGroupMembers</span><span>ProgramPurgeRequests</span><span>ProgramPurgeHistory</span></div></div>
+<div class="blk b3"><b>Packages</b><small>DDP packages and lifecycle</small>
+<div class="tbls"><span>Packages</span><span>PackageContents</span><span>PackageFiles</span><span>PackageHistory</span><span>PackageStateTransitions</span><span>PackageWorkflow</span><span>PackagePLMEnvironments</span><span>PackageExchangeStatus</span></div></div>
+<div class="blk"><b>Approvals and groups</b><small>Routes, tasks, user groups</small>
+<div class="tbls"><span>ApprovalRoutes</span><span>ApprovalTasks</span><span>UserGroups</span><span>UserGroupMembers</span></div></div>
+<div class="blk b2"><b>Supplier (SDDP)</b><small>Inbound supplier packages</small>
+<div class="tbls"><span>SupplierPackages</span><span>SupplierPackageFiles</span><span>SupplierPackageHistory</span></div></div>
+<div class="blk b3"><b>Configuration</b><small>Environments and settings</small>
+<div class="tbls"><span>PLMEnvironments</span><span>AppSettings</span></div></div>
+</div></div>
+<div class="layer l-fs"><h2>7. File storage</h2><div class="row">
+<div class="blk"><b>StorePath</b><small>Package files, generated 3DXML / STEP, uploads (metadata in PackageFiles)</small></div>
+<div class="blk"><b>logsImport</b><small>SDDP import run logs</small></div>
+<div class="blk"><b>Backups</b><small>DB backup plus StorePath copy for server moves</small></div>
+</div></div>
+</div>
+
+<div class="arrow both">HTTPS / SFTP</div>
+<div class="layer l-ext"><h2>8. External systems</h2><div class="row">
+<div class="blk"><b>3DPassport</b><small>Per-call user login: TGT, service ticket, logout</small></div>
+<div class="blk"><b>3DSpace + JBDTA services</b><small>CSRF, pno/person, search, boejbdtaservices get*, export POST</small></div>
+<div class="blk b3"><b>NAF 3DX (SI_METI_4)</b><small>Generates 3DXML / STEP, then POSTs it to the check-in API</small></div>
+<div class="blk b2"><b>MBSE / Cameo servers</b><small>Basic auth, credentials from PLMEnvironments</small></div>
+<div class="blk b4"><b>SFTP / MFTS</b><small>Supplier file exchange (JSch)</small></div>
+</div></div>
+
+<section class="card"><h2>Connection map</h2><table>
+<tr><th>From</th><th>To</th><th>Protocol</th><th>Purpose</th></tr>
+<tr><td><span class="chip" style="background:#2e7d32">Frontend</span></td><td><span class="chip" style="background:#1565c0">Backend</span></td><td>HTTPS REST, :3001</td><td>All data calls with JWT and X-Program-Id</td></tr>
+<tr><td><span class="chip" style="background:#2e7d32">Frontend</span></td><td><span class="chip" style="background:#1565c0">Live events</span></td><td>SSE / GET /events/version</td><td>Refresh views without manual reload</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Auth module</span></td><td><span class="chip" style="background:#4527a0">Users, Roles, Sessions</span></td><td>JDBC</td><td>Login, session create / revoke, permission lookup</td></tr>
+<tr><td><span class="chip" style="background:#c2185b">JwtAuthFilter</span></td><td><span class="chip" style="background:#4527a0">Sessions</span></td><td>JDBC</td><td>Reject revoked or expired sessions on every request</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Program module</span></td><td><span class="chip" style="background:#6a1b9a">Programs*, ProgramUserGroup*</span></td><td>JDBC</td><td>Program list, members, purge workflow</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Package module</span></td><td><span class="chip" style="background:#283593">Package* tables</span></td><td>JDBC</td><td>Package CRUD, contents, states, history, linked environments</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Package module</span></td><td><span class="chip" style="background:#4527a0">ApprovalRoutes, ApprovalTasks</span></td><td>JDBC</td><td>Approvals</td></tr>
+<tr><td><span class="chip" style="background:#00838f">Group module</span></td><td><span class="chip" style="background:#4527a0">UserGroups, UserGroupMembers</span></td><td>JDBC</td><td>Per-program groups with owner check</td></tr>
+<tr><td><span class="chip" style="background:#00838f">Exchange / Supplier</span></td><td><span class="chip" style="background:#6a1b9a">Supplier* and PackageExchangeStatus</span></td><td>JDBC</td><td>SDDP inbox, MFTS status</td></tr>
+<tr><td><span class="chip" style="background:#5e35b1">3DX / MBSE proxy</span></td><td><span class="chip" style="background:#283593">PLMEnvironments</span></td><td>JDBC</td><td>Server URLs, Active status, MBSE credentials</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Check-in module</span></td><td><span class="chip" style="background:#283593">AppSettings, PackageFiles</span></td><td>JDBC</td><td>Check-in key, file metadata</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">Check-in module</span></td><td><span class="chip" style="background:#5d4037">StorePath</span></td><td>File I/O</td><td>Save uploaded or generated files</td></tr>
+<tr><td><span class="chip" style="background:#5e35b1">3DX proxy</span></td><td><span class="chip" style="background:#00695c">3DPassport / 3DSpace</span></td><td>HTTPS</td><td>Fresh auth as the logged-in user per call, then logout</td></tr>
+<tr><td><span class="chip" style="background:#ad1457">NAF 3DX</span></td><td><span class="chip" style="background:#1565c0">Check-in module</span></td><td>HTTP multipart + X-VCP-Checkin-Key</td><td>Post generated file back to the package</td></tr>
+<tr><td><span class="chip" style="background:#5e35b1">MBSE proxy</span></td><td><span class="chip" style="background:#0277bd">MBSE servers</span></td><td>HTTPS basic auth</td><td>Cameo search</td></tr>
+<tr><td><span class="chip" style="background:#f9a825;color:#3e2f00">Cron jobs</span></td><td><span class="chip" style="background:#37474f">SFTP / MFTS</span></td><td>SFTP</td><td>Import and export supplier files</td></tr>
+<tr><td><span class="chip" style="background:#00838f">Analytics</span></td><td><span class="chip" style="background:#283593">Package*, Approval*, Supplier*</span></td><td>JDBC (read only)</td><td>Cycle time, aging, approver and supplier turnaround</td></tr>
+<tr><td><span class="chip" style="background:#00838f">Chat</span></td><td><span class="chip" style="background:#6a1b9a">ChatMessages</span></td><td>JDBC</td><td>Messages between online program users</td></tr>
+<tr><td><span class="chip" style="background:#1565c0">SchemaMigrator</span></td><td><span class="chip" style="background:#4527a0">jbdta_vcp</span></td><td>JDBC</td><td>Add newer tables and columns at start-up</td></tr>
+</table></section>
+
+<section class="card"><h2>Ports and hosts</h2><table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Frontend</td><td>Vite on :5173 (https://10.37.9.26:5173)</td></tr>
+<tr><td>Backend</td><td>Spring Boot on :3001, https (also the check-in callback base URL https://10.37.9.26:3001)</td></tr>
+<tr><td>Certificates</td><td><code>vcp-local-auth-backend/certs</code>: server keystore signed by a local development CA; clients trust <code>vcp-dev-ca.cer</code></td></tr>
+<tr><td>Database</td><td>SQL Server, database jbdta_vcp, JDBC pool 100</td></tr>
+<tr><td>3DX</td><td>Per environment, e.g. DEV001 (3DPassport and 3DSpace URLs from PLMEnvironments)</td></tr>
+</table></section>
+<section class="card"><h2>3DX call and NAF check-in sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+  participant B as Browser
+  participant V as VCP Backend
+  participant P as 3DPassport
+  participant S as 3DSpace + JBDTA
+  participant N as NAF 3DX
+  B->>V: GET /files/checkin-info/{packageId}
+  V-->>B: vcpPackageId, vcpCheckinUrl, vcpCheckinKey
+  B->>V: POST /plm/jbdta-export (fields + vcp*)
+  V->>P: login as user (TGT, service ticket)
+  V->>S: redirect, CSRF, pno/person
+  V->>S: postRequestToExtract3DXMLStepXMLManifest
+  S-->>V: request published
+  V->>P: logout
+  V-->>B: server message
+  S->>N: generate 3DXML / STEP
+  N->>V: POST /files/checkin/{packageId} (X-VCP-Checkin-Key, file)
+  V->>V: store file, publish change event
+  V-->>B: SSE event, view refreshes
+</div></section>
+
+<section class="card"><h2>Program-scoped access</h2>
+<div class="mermaid">
+flowchart TD
+  L[Login - local MS SQL] --> PS[Programs page: /programs/mine]
+  PS --> SEL[Select program, store programId]
+  SEL --> REQ[Request with X-Program-Id]
+  REQ --> CH{Program Active and user member?}
+  CH -->|yes or sysadmin| OK[Return program data]
+  CH -->|no| NO[403]
+</div></section>
+
+<section class="card"><h2>Deployment view</h2>
+<div class="mermaid">
+flowchart LR
+  subgraph C[Client machines]
+    BR[Browser]
+  end
+  subgraph A[Application server 10.37.9.26]
+    VITE[Vite / static frontend https 5173]
+    SB[Spring Boot https 3001]
+    DISK[(StorePath, logsImport)]
+  end
+  subgraph D[Database server]
+    SQL[(SQL Server jbdta_vcp)]
+  end
+  subgraph X[External]
+    PLM[3DX environments e.g. DEV001]
+    MB[MBSE servers]
+    SF[SFTP / MFTS]
+  end
+  BR --> VITE
+  BR --> SB
+  SB --> SQL
+  SB --> DISK
+  SB --> PLM
+  SB --> MB
+  SB --> SF
+  PLM -->|check-in callback| SB
+</div></section>
+</main><!--VCPGLOSS--><details id="vcpgloss"><summary>Glossary</summary><table><tr><th>Term</th><th>Meaning</th></tr><tr><td><b>DDP</b></td><td>Digital Data Package. An outbound package built in VCP and sent to a supplier.</td></tr><tr><td><b>SDDP</b></td><td>Supplier Digital Data Package. An inbound package received from a supplier and reviewed in the Supplier Inbox.</td></tr><tr><td><b>Program</b></td><td>A workspace. All packages, groups and inbox items belong to one program and are filtered by the X-Program-Id header.</td></tr><tr><td><b>PLM Environment</b></td><td>A configured 3DX or MBSE server (for example DEV001) that packages can pull content from.</td></tr><tr><td><b>3DX</b></td><td>3DEXPERIENCE platform: 3DPassport (sign-in) and 3DSpace (data).</td></tr><tr><td><b>JBDTA</b></td><td>The custom 3DX services (boejbdtaservices) used to search and to request 3DXML / STEP exports.</td></tr><tr><td><b>NAF</b></td><td>The 3DX-side service that generates the 3DXML / STEP file and posts it back to the VCP check-in API.</td></tr><tr><td><b>MFTS</b></td><td>The managed file transfer service used to deliver packages to suppliers. VCP uploads to it over SFTP.</td></tr><tr><td><b>MBSE / Cameo</b></td><td>Model-based systems engineering servers that can be a content source for a package.</td></tr><tr><td><b>SFTP</b></td><td>SSH file transfer protocol, used for supplier import and MFTS export.</td></tr><tr><td><b>SSE</b></td><td>Server-Sent Events. One-way stream from backend to browser used for live updates.</td></tr><tr><td><b>JWT</b></td><td>JSON Web Token. The signed token the backend issues at login and checks on every request.</td></tr><tr><td><b>OAuth2 / OIDC / IdP</b></td><td>Standard sign-in protocols and the identity provider that performs them. Planned for production, not built yet.</td></tr><tr><td><b>TLS / HTTPS</b></td><td>Encryption of network traffic. Enabled in development with a local VCP CA certificate; production needs a company-issued certificate.</td></tr><tr><td><b>Dev CA</b></td><td>The local VCP development certificate authority (vcp-dev-ca.cer). Each client PC and the NAF server must trust it.</td></tr><tr><td><b>HA</b></td><td>High availability: more than one server so a single failure does not stop the service.</td></tr><tr><td><b>MFA</b></td><td>Multi-factor authentication.</td></tr><tr><td><b>ITAR / EAR</b></td><td>US export-control regulations that can apply to technical data in packages.</td></tr><tr><td><b>Model manifest</b></td><td>XML file that describes one package content item (CAD, Architecture, Requirement or Behavioral model) for the consuming application. Attached to the package.</td></tr><tr><td><b>Consuming application</b></td><td>The supplier tool that will open the delivered data (for example a CAD system). Chosen per content item before a manifest is generated.</td></tr><tr><td><b>PLM Analytics</b></td><td>Read-only page with package, approval, supplier and job figures for the current program.</td></tr></table></details><!--/VCPGLOSS--></body></html>
